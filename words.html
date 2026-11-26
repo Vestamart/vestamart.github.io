@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Мир камня — Слова</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/javascript-tasks.css">
+  <script src="js/words.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="site-logo" href="index.html">Мир камня</a>
+    <nav class="site-nav" aria-label="Основная навигация"><ul><li><a href="index.html">Главная</a></li><li><a href="catalog.html">Каталог пород</a></li><li><a href="assignments.html" aria-current="page">Задания</a></li></ul></nav>
+  </header>
+
+  <main>
+    <section class="page-intro"><p class="eyebrow">JavaScript · Вариант 3</p><h1>Слова</h1>
+    <p class="intro">Введите слова и числа через дефис. Перетащите элементы на рабочее поле и нажимайте на них, чтобы собрать строку.</p></section>
+    <section class="panel output-panel" aria-labelledby="output-title">
+      <h2 id="output-title">Выбранные слова <span class="number">3</span></h2>
+      <div id="output" class="output" role="log" aria-label="Выбранные слова"><span class="hint">Здесь появятся слова в порядке нажатия</span></div>
+    </section>
+    <div class="words-layout">
+      <section class="panel" id="source" aria-labelledby="source-title">
+        <h2 id="source-title">Список <span class="number">2</span></h2>
+        <p class="hint">Строчные, заглавные, числа</p>
+        <div id="tokens" class="tokens"></div>
+      </section>
+      <section class="panel" aria-labelledby="board-title">
+        <form id="parse-form">
+          <label for="phrase">Исходная строка</label>
+          <div class="form-row">
+            <input id="phrase" value="лес - бочка - бык - крик - 20 - 3 - Бок" required>
+            <button class="primary" type="submit">Разобрать</button>
+          </div>
+          <p id="parse-error" role="status"></p>
+        </form>
+        <h2 id="board-title">Рабочее поле <span class="number">1</span></h2>
+        <div id="board" class="board" role="group" aria-labelledby="board-title">
+          <p id="board-hint" class="hint">Перетащите сюда элементы из списка</p>
+        </div>
+        <p class="hint keyboard-hint">С клавиатуры: пробел переносит элемент между полями, стрелки двигают его, Enter добавляет слово в строку.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer"><div><strong>Мир камня</strong><p>Учебный проект Силуянова Никиты</p></div><a href="assignments.html">Вернуться к заданиям</a></footer>
+</body>
+</html>
