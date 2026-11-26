@@ -80,33 +80,30 @@ function showReview(card) {
   setExpanded(card, true);
 }
 
-async function selectAnswer(card, selected) {
-  if (active !== card || card.answered) return;
+async function selectAnswers(card, selected) {
+  if (active !== card || card.answered || selected.length === 0) return;
   card.answered = true;
-  const correct = card.question.correct.includes(selected.index);
-  for (const answer of card.answers) answer.button.disabled = true;
-  selected.button.classList.add('selected');
+  const correct = selected.length === card.question.correct.length
+    && selected.every(answer => card.question.correct.includes(answer.index));
+  for (const answer of card.answers) answer.control.disabled = true;
+  card.confirm?.remove();
+  for (const answer of selected) answer.block.classList.add('selected');
   if (correct) {
-    selected.button.classList.add('expanded');
+    for (const answer of selected) answer.block.classList.add('expanded');
     const detail = document.createElement('span');
     detail.className = 'explanation';
     detail.textContent = card.question.explanation;
-    selected.button.append(detail);
+    selected[0].block.append(detail);
   }
 
   await wait(2000);
   card.marker.className = 'marker ' + (correct ? 'correct' : 'incorrect');
   card.marker.textContent = correct ? '✓' : '✕';
   card.marker.setAttribute('aria-label', correct ? 'Верно' : 'Неверно');
-  const departing = card.answers.filter(answer => !correct || answer !== selected);
-  for (const answer of departing) {
-    answer.button.classList.add('departing');
-    await wait(130);
-  }
-  await wait(230);
+  const departing = card.answers.filter(answer => !correct || !selected.includes(answer));
+  await departAnswers(departing);
   if (correct) {
-    selected.button.classList.add('departing');
-    await wait(350);
+    await departAnswers(selected);
     score++;
   }
   setExpanded(card, false);
@@ -126,6 +123,14 @@ async function selectAnswer(card, selected) {
   }
 }
 
+async function departAnswers(answers) {
+  for (const answer of answers) {
+    answer.block.classList.add('departing');
+    await wait(130);
+  }
+  await wait(230);
+}
+
 function openQuestion(card) {
   if (answered === cards.length) {
     showReview(card);
@@ -133,17 +138,44 @@ function openQuestion(card) {
   }
   if (active || card.answered) return;
   active = card;
+  const multiple = card.question.correct.length > 1;
   card.answers = shuffle(card.question.answers.map((text, index) => ({ text, index })));
-  for (const answer of card.answers) {
-    answer.button = document.createElement('button');
-    answer.button.type = 'button';
-    answer.button.className = 'answer';
-    answer.button.textContent = answer.text;
-    answer.button.addEventListener('click', () => selectAnswer(card, answer));
-    card.area.append(answer.button);
+  if (multiple) {
+    const instruction = document.createElement('p');
+    instruction.className = 'hint';
+    instruction.textContent = 'Отметьте все подходящие предложения и нажмите «Ответить».';
+    card.area.append(instruction);
+    card.confirm = document.createElement('button');
+    card.confirm.type = 'button';
+    card.confirm.className = 'primary';
+    card.confirm.textContent = 'Ответить';
+    card.confirm.disabled = true;
+    card.confirm.addEventListener('click', () => selectAnswers(card, checkedAnswers()));
   }
+  const checkedAnswers = () => card.answers.filter(answer => answer.control.checked);
+  for (const answer of card.answers) {
+    const block = document.createElement(multiple ? 'label' : 'button');
+    block.className = 'answer';
+    answer.block = block;
+    if (multiple) {
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.addEventListener('change', () => {
+        card.confirm.disabled = checkedAnswers().length === 0;
+      });
+      answer.control = checkbox;
+      block.append(checkbox, answer.text);
+    } else {
+      block.type = 'button';
+      block.textContent = answer.text;
+      block.addEventListener('click', () => selectAnswers(card, [answer]));
+      answer.control = block;
+    }
+    card.area.append(block);
+  }
+  if (multiple) card.area.append(card.confirm);
   setExpanded(card, true);
-  card.answers[0].button.focus();
+  card.answers[0].control.focus();
 }
 
 function createCard(question, index) {

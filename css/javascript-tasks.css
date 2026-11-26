@@ -17,6 +17,7 @@ label { font-weight: 650; }
 input { flex: 1 1 12rem; min-width: 0; padding: .55rem .65rem; border: 1px solid #aab3c9; border-radius: .5rem; color: inherit; }
 .primary { border: 1px solid transparent; border-radius: .5rem; background: var(--accent); color: white; padding: .55rem .85rem; font-weight: 650; }
 .primary:hover { background: #273d30; }
+.primary:disabled { opacity: .55; }
 #parse-error { margin: 0; color: #a22644; }
 #parse-error:not(:empty) { margin-bottom: .7rem; }
 .board { position: relative; min-height: 20rem; border: 1px dashed #819480; border-radius: .6rem; background: #f4f6ef; }
@@ -30,7 +31,7 @@ input { flex: 1 1 12rem; min-width: 0; padding: .55rem .65rem; border: 1px solid
 .questions { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: start; gap: .75rem; }
 .question { padding: .65rem; }
 .question-button, .answer { width: 100%; text-align: left; color: inherit; border: 2px solid transparent; border-radius: .5rem; padding: .65rem; background: #f2f4ef; overflow-wrap: anywhere; }
-.question-button:not(:disabled):hover, .answer:not(:disabled):hover { background: #e1eadc; }
+.question-button:not(:disabled):hover, button.answer:not(:disabled):hover, label.answer:has(input:enabled):hover { background: #e1eadc; }
 .question-button:active, .answer:active, .question-button[aria-expanded="true"], .answer.selected { border-color: var(--accent); }
 .question-number { display: block; color: var(--accent); font-weight: 750; margin-bottom: .35rem; }
 .marker { float: right; font-weight: 800; }
@@ -38,6 +39,10 @@ input { flex: 1 1 12rem; min-width: 0; padding: .55rem .65rem; border: 1px solid
 .marker.incorrect { color: #a22644; }
 .answer-area { display: grid; gap: .5rem; padding: .65rem .35rem .35rem; overflow: hidden; }
 .answer { transform-origin: center top; }
+label.answer { font-weight: normal; cursor: pointer; }
+.answer input { margin: 0 .4em 0 0; padding: 0; accent-color: var(--accent); }
+.answer:has(input:checked) { border-color: var(--accent); }
+.answer:has(input:disabled) { cursor: default; }
 .answer.expanded { background: #dff3e7; border-color: #187241; transform: scale(1.025); transition: transform .2s; }
 .explanation { display: block; margin-top: .5rem; font-size: .85rem; }
 .answer.departing { animation: depart-down .35s ease-in forwards; }
