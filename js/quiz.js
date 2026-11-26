@@ -37,191 +37,178 @@ const questions = [
 ];
 
 const questionList = document.querySelector('#questions');
-const status = document.querySelector('#quiz-status');
+const result = document.querySelector('#quiz-status');
 const restart = document.querySelector('#restart');
-const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+let order = [];
 let cards = [];
-let active = null;
-let answered = 0;
 let score = 0;
 
-function shuffle(values) {
-  const result = [...values];
-  for (let i = result.length - 1; i > 0; i--) {
+function makeElement(tag, className, text = '') {
+  const element = document.createElement(tag);
+  element.className = className;
+  element.textContent = text;
+  if (tag === 'button') element.type = 'button';
+  return element;
+}
+
+function shuffle(items) {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [result[i], result[j]] = [result[j], result[i]];
+    [copy[i], copy[j]] = [copy[j], copy[i]];
   }
-  return result;
+  return copy;
 }
 
-function setExpanded(card, expanded) {
-  card.button.setAttribute('aria-expanded', String(expanded));
-  card.area.hidden = !expanded;
+function showArea(card, visible) {
+  card.area.hidden = !visible;
+  card.button.setAttribute('aria-expanded', String(visible));
 }
 
-function showReview(card) {
-  const wasOpen = !card.area.hidden;
-  for (const other of cards) setExpanded(other, false);
-  if (wasOpen) return;
-  const review = document.createElement('div');
-  review.className = 'review';
-  const label = document.createElement('strong');
-  label.textContent = card.question.correct.length === 1 ? 'Правильный ответ' : 'Правильные ответы';
-  review.append(label);
-  for (const index of card.question.correct) {
-    const answer = document.createElement('p');
-    answer.textContent = card.question.answers[index];
-    review.append(answer);
-  }
-  const detail = document.createElement('p');
-  detail.textContent = card.question.explanation;
-  review.append(detail);
-  card.area.replaceChildren(review);
-  setExpanded(card, true);
-}
-
-async function selectAnswers(card, selected) {
-  if (active !== card || card.answered || selected.length === 0) return;
-  card.answered = true;
-  const correct = selected.length === card.question.correct.length
-    && selected.every(answer => card.question.correct.includes(answer.index));
-  for (const answer of card.answers) answer.control.disabled = true;
-  card.confirm?.remove();
-  for (const answer of selected) answer.block.classList.add('selected');
-  if (correct) {
-    for (const answer of selected) answer.block.classList.add('expanded');
-    const detail = document.createElement('span');
-    detail.className = 'explanation';
-    detail.textContent = card.question.explanation;
-    selected[0].block.append(detail);
-  }
-
-  await wait(2000);
-  card.marker.className = 'marker ' + (correct ? 'correct' : 'incorrect');
-  card.marker.textContent = correct ? '✓' : '✕';
-  card.marker.setAttribute('aria-label', correct ? 'Верно' : 'Неверно');
-  const departing = card.answers.filter(answer => !correct || !selected.includes(answer));
-  await departAnswers(departing);
-  if (correct) {
-    await departAnswers(selected);
-    score++;
-  }
-  setExpanded(card, false);
-  card.area.replaceChildren();
-  active = null;
-  answered++;
-  const finished = answered === cards.length;
-  if (finished) {
-    status.textContent = 'Вопросы закончились. Правильных ответов: ' + score + ' из ' + cards.length + '.';
-    restart.hidden = false;
-    for (const other of cards) other.button.disabled = false;
-    card.button.focus();
-  } else {
-    card.button.disabled = true;
-    appendQuestion();
-    cards[answered].button.focus();
-  }
-}
-
-async function departAnswers(answers) {
-  for (const answer of answers) {
-    answer.block.classList.add('departing');
-    await wait(130);
-  }
-  await wait(230);
-}
-
-function openQuestion(card) {
-  if (answered === cards.length) {
-    showReview(card);
-    return;
-  }
-  if (active || card.answered) return;
-  active = card;
-  const multiple = card.question.correct.length > 1;
-  card.answers = shuffle(card.question.answers.map((text, index) => ({ text, index })));
-  if (multiple) {
-    const instruction = document.createElement('p');
-    instruction.className = 'hint';
-    instruction.textContent = 'Отметьте все подходящие предложения и нажмите «Ответить».';
-    card.area.append(instruction);
-    card.confirm = document.createElement('button');
-    card.confirm.type = 'button';
-    card.confirm.className = 'primary';
-    card.confirm.textContent = 'Ответить';
-    card.confirm.disabled = true;
-    card.confirm.addEventListener('click', () => selectAnswers(card, checkedAnswers()));
-  }
-  const checkedAnswers = () => card.answers.filter(answer => answer.control.checked);
-  for (const answer of card.answers) {
-    const block = document.createElement(multiple ? 'label' : 'button');
-    block.className = 'answer';
-    answer.block = block;
-    if (multiple) {
-      const checkbox = document.createElement('input');
-      checkbox.type = 'checkbox';
-      checkbox.addEventListener('change', () => {
-        card.confirm.disabled = checkedAnswers().length === 0;
-      });
-      answer.control = checkbox;
-      block.append(checkbox, answer.text);
-    } else {
-      block.type = 'button';
-      block.textContent = answer.text;
-      block.addEventListener('click', () => selectAnswers(card, [answer]));
-      answer.control = block;
-    }
-    card.area.append(block);
-  }
-  if (multiple) card.area.append(card.confirm);
-  setExpanded(card, true);
-  card.answers[0].control.focus();
-}
-
-function createCard(question, index) {
-  const article = document.createElement('article');
-  article.className = 'question';
-  const button = document.createElement('button');
-  button.className = 'question-button';
-  button.type = 'button';
-  const number = document.createElement('span');
-  number.className = 'question-number';
-  number.textContent = 'Вопрос ' + (index + 1);
-  const marker = document.createElement('span');
-  marker.className = 'marker';
-  marker.setAttribute('role', 'img');
-  marker.setAttribute('aria-label', 'Без ответа');
+function addQuestion() {
+  const index = cards.length;
+  const question = order[index];
+  const article = makeElement('article', 'question');
+  const button = makeElement('button', 'question-button');
+  const number = makeElement('span', 'question-number', 'Вопрос ' + (index + 1));
+  const marker = makeElement('span', 'marker');
   marker.setAttribute('aria-live', 'polite');
   number.append(marker);
   button.append(number, question.text);
-  const area = document.createElement('div');
+
+  const area = makeElement('div', 'answer-area');
   area.id = 'answers-' + (index + 1);
-  area.className = 'answer-area';
   button.setAttribute('aria-controls', area.id);
-  const card = { question, article, button, marker, area, answered: false };
-  setExpanded(card, false);
-  button.addEventListener('click', () => openQuestion(card));
   article.append(button, area);
-  return card;
+  questionList.append(article);
+
+  const card = { question, button, marker, area };
+  cards.push(card);
+  showArea(card, false);
+  button.addEventListener('click', () => {
+    if (!restart.hidden) showReview(card);
+    else if (area.hidden) showAnswers(card);
+  });
+  return button;
+}
+
+function showAnswers(card) {
+  const { question, area } = card;
+  const multiple = question.correct.length > 1;
+  const options = shuffle(question.answers.map((text, index) => ({ text, index })));
+  const confirm = multiple ? makeElement('button', 'primary', 'Ответить') : null;
+
+  if (confirm) {
+    confirm.disabled = true;
+    area.append(makeElement('p', 'hint', 'Отметьте все подходящие предложения и нажмите «Ответить».'));
+  }
+  for (const option of options) {
+    const block = makeElement(multiple ? 'label' : 'button', 'answer');
+    option.block = block;
+    option.control = block;
+    if (multiple) {
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      option.control = checkbox;
+      block.append(checkbox, option.text);
+      checkbox.addEventListener('change', () => {
+        confirm.disabled = !options.some(answer => answer.control.checked);
+      });
+    } else {
+      block.textContent = option.text;
+      block.addEventListener('click', () => grade(card, options, [option]));
+    }
+    area.append(block);
+  }
+  if (confirm) {
+    area.append(confirm);
+    confirm.addEventListener('click', () => {
+      grade(card, options, options.filter(option => option.control.checked));
+      confirm.remove();
+    });
+  }
+  showArea(card, true);
+  options[0].control.focus();
+}
+
+function grade(card, options, selected) {
+  const { correct, explanation } = card.question;
+  const passed = selected.length === correct.length
+    && selected.every(option => correct.includes(option.index));
+
+  for (const option of options) option.control.disabled = true;
+  for (const option of selected) option.block.classList.add('selected');
+  if (passed) {
+    score++;
+    for (const option of selected) option.block.classList.add('expanded');
+    selected[0].block.append(makeElement('span', 'explanation', explanation));
+  }
+
+  setTimeout(() => {
+    card.marker.textContent = passed ? '✓' : '✕';
+    card.marker.classList.add(passed ? 'correct' : 'incorrect');
+    card.marker.setAttribute('aria-label', passed ? 'Верно' : 'Неверно');
+
+    const departing = passed ? options.filter(option => !selected.includes(option)) : options;
+    // Правильные ответы начинают движение после ухода остальных.
+    const lastWrongEnd = (departing.length - 1) * 130 + 350;
+    let animationEnd = lastWrongEnd;
+    for (const [index, option] of departing.entries()) {
+      animateDown(option.block, index * 130);
+    }
+    if (passed) {
+      for (const [index, option] of selected.entries()) {
+        animateDown(option.block, lastWrongEnd + index * 130);
+      }
+      animationEnd += (selected.length - 1) * 130 + 350;
+    }
+    setTimeout(() => finishQuestion(card), animationEnd);
+  }, 2000);
+}
+
+function animateDown(block, delay) {
+  block.style.animationDelay = delay + 'ms';
+  block.classList.add('departing');
+}
+
+function finishQuestion(card) {
+  showArea(card, false);
+  card.area.replaceChildren();
+  if (cards.length < order.length) {
+    card.button.disabled = true;
+    addQuestion().focus();
+    return;
+  }
+
+  result.textContent = 'Вопросы закончились. Правильных ответов: ' + score + ' из ' + order.length + '.';
+  for (const item of cards) item.button.disabled = false;
+  restart.hidden = false;
+  card.button.focus();
+}
+
+function showReview(card) {
+  const open = card.area.hidden;
+  for (const item of cards) showArea(item, false);
+  if (!open) return;
+
+  const { answers, correct, explanation } = card.question;
+  const review = makeElement('div', 'review');
+  review.append(makeElement('strong', '', correct.length === 1 ? 'Правильный ответ' : 'Правильные ответы'));
+  for (const index of correct) review.append(makeElement('p', '', answers[index]));
+  review.append(makeElement('p', '', explanation));
+  card.area.replaceChildren(review);
+  showArea(card, true);
 }
 
 function startQuiz() {
-  active = null;
-  answered = 0;
+  order = shuffle(questions);
+  cards = [];
   score = 0;
-  status.textContent = '';
+  result.textContent = '';
   restart.hidden = true;
-  cards = shuffle(questions).map(createCard);
   questionList.replaceChildren();
-  appendQuestion();
+  return addQuestion();
 }
 
-function appendQuestion() {
-  questionList.append(cards[answered].article);
-}
-
-restart.addEventListener('click', () => {
-  startQuiz();
-  cards[0].button.focus();
-});
+restart.addEventListener('click', () => startQuiz().focus());
 startQuiz();
