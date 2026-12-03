@@ -166,12 +166,6 @@ figure {
   margin: 0;
 }
 
-.sources {
-  margin-top: 10px;
-  color: var(--muted);
-  font-size: 12px;
-}
-
 .button {
   display: inline-block;
   margin-top: 12px;
@@ -345,20 +339,6 @@ figure {
   font-size: 13px;
 }
 
-.footer-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 24px;
-}
-
-.photo-credits {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px 40px;
-  margin: 0;
-  padding-left: 24px;
-}
-
 .back-to-top {
   position: fixed;
   z-index: 20;
@@ -504,8 +484,7 @@ figure {
 
   .info-grid,
   .rock-preview-grid,
-  .assignment-grid,
-  .photo-credits {
+  .assignment-grid {
     grid-template-columns: 1fr;
   }
 
