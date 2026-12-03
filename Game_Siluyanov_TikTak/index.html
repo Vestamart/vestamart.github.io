@@ -7,13 +7,12 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body class="landing">
-  <header class="topbar"><a class="brand" href="index.html">Мир камня</a><nav class="game-nav" aria-label="Навигация по сайту"><a href="index.html" aria-current="page">Главная</a><a href="results.html">Рейтинг</a></nav></header>
+  <header class="topbar"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>Тик-так</a><nav class="game-nav" aria-label="Навигация по игре"><a href="index.html" aria-current="page">Начало</a><a href="results.html">Рейтинг</a></nav></header>
   <main class="landing-grid">
     <section class="intro"><p class="eyebrow">ИГРА НА ЧУВСТВО ВРЕМЕНИ · 3 УРОВНЯ</p><h1>Поймай <em>момент.</em></h1><p class="lead">Три уровня игры на чувство времени. Сначала останови секундомер, затем найди сигнал и проведи мышку по маршруту.</p><form id="start-form" class="start-form" action="game.html"><label for="player">Как тебя зовут?</label><div class="input-row"><input id="player" name="player" maxlength="24" minlength="2" required autocomplete="nickname" placeholder="Имя игрока"><button type="submit">Начать игру <span>→</span></button></div><p class="form-hint">Имя и результаты останутся только в этом браузере.</p></form></section>
-    <figure class="hero-visual"><img src="assets/granite.jpg" alt="Гранитный валун на природе"></figure>
   </main>
   <section class="how"><div><span class="step">01</span><strong>Останови таймер</strong><p>Поймай прыгающую кнопку с допуском 0,75 сек.</p></div><div><span class="step">02</span><strong>Поймай свет</strong><p>Найди одну светящуюся лампу из трех.</p></div><div><span class="step">03</span><strong>Успей к норке</strong><p>Проведи мышку через две точки к норке.</p></div></section>
-  <footer>Мир камня · Тик-так <span>Учебная игра на чувство времени</span></footer>
+  <footer>Тик-так <span>Учебная игра на чувство времени</span></footer>
   <script>document.getElementById('start-form').addEventListener('submit',e=>{const input=document.getElementById('player');input.value=input.value.trim();if(input.value.length<2){e.preventDefault();input.setCustomValidity('Введите минимум 2 символа');input.reportValidity()}else{input.setCustomValidity('');sessionStorage.setItem('tiktak-player',input.value)}})</script>
 </body>
 </html>

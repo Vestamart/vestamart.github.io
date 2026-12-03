@@ -29,30 +29,23 @@ img { display: block; max-width: 100%; }
   gap: 20px;
   border-bottom: 1px solid var(--line);
 }
-.brand { display: inline-flex; align-items: center; gap: 12px; color: var(--ink); font-size: 21px; font-weight: 700; white-space: nowrap; }
-.brand::before {
-  content: '';
-  width: 34px;
-  height: 34px;
-  border: 3px solid var(--green-dark);
-  border-radius: 8px 15px 8px 15px;
-  background: linear-gradient(135deg, #9eac91 0 48%, #d6b17b 49% 100%);
-  box-shadow: inset 0 0 0 4px var(--paper);
-  transform: rotate(45deg);
-}
+.brand { display: inline-flex; align-items: center; gap: 11px; color: var(--ink); font-size: 22px; font-weight: 700; white-space: nowrap; }
+.brand-mark { position: relative; display: inline-block; flex: none; width: 34px; height: 34px; border: 2px solid var(--green-dark); border-radius: 50%; background: var(--surface); }
+.brand-mark::before { content: ''; position: absolute; width: 2px; height: 11px; left: 14px; top: 5px; background: var(--green-dark); border-radius: 2px; transform: rotate(30deg); transform-origin: bottom center; }
+.brand-mark::after { content: ''; position: absolute; width: 6px; height: 6px; left: 12px; top: 13px; border-radius: 50%; background: var(--sand); }
 .game-nav { display: flex; align-items: center; gap: 8px; }
-.game-nav a, .player-chip { display: block; padding: 8px 14px; border-radius: 20px; color: var(--ink); white-space: nowrap; }
-.game-nav a:hover, .game-nav a[aria-current='page'] { background: var(--green); color: #fff; }
+.game-nav a { display: block; padding: 8px 12px 6px; border-bottom: 2px solid transparent; color: var(--green-dark); white-space: nowrap; }
+.player-chip { display: block; padding: 7px 13px; border-radius: 20px; color: var(--ink); white-space: nowrap; }
+.game-nav a:hover, .game-nav a[aria-current='page'] { border-bottom-color: var(--green); }
 .player-chip { border: 1px solid var(--line); background: var(--surface); }
 .eyebrow, .micro-label { color: var(--green); font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
 h1, h2, h3, p { margin-top: 0; }
 h1, h2 { font-family: Georgia, 'Times New Roman', serif; font-weight: 500; }
-.landing-grid { display: grid; grid-template-columns: 1.15fr .85fr; gap: 56px; align-items: center; padding-block: 70px 54px; }
-.intro h1 { max-width: 650px; margin: 16px 0 25px; font-size: clamp(48px, 6vw, 76px); line-height: 1.05; letter-spacing: -.025em; }
+.landing-grid { padding-block: 85px 75px; }
+.intro { max-width: 760px; margin-inline: auto; }
+.intro h1 { max-width: 760px; margin: 16px 0 25px; font-size: clamp(48px, 7vw, 82px); line-height: 1.05; letter-spacing: -.025em; }
 .intro h1 em, .result-hero h1 em { font-style: normal; }
 .lead { max-width: 610px; color: var(--muted); font-size: 19px; line-height: 1.6; }
-.hero-visual { margin: 0; }
-.hero-visual img { width: 100%; height: 480px; border-radius: 140px 24px 140px 24px; object-fit: cover; }
 .start-form { max-width: 550px; margin-top: 32px; }
 .start-form label { display: block; margin-bottom: 10px; font-weight: 700; }
 .input-row { display: flex; align-items: stretch; gap: 10px; }
@@ -140,8 +133,6 @@ footer { display: flex; justify-content: space-between; gap: 20px; padding: 25px
 .storage-note { margin: 25px 0 0; }
 .empty { padding: 20px 0; border-top: 1px solid var(--line); }
 @media (max-width: 900px) {
-  .landing-grid { grid-template-columns: 1fr .8fr; gap: 30px; }
-  .hero-visual img { height: 390px; }
   .game-layout { grid-template-columns: 175px minmax(0, 1fr); gap: 20px; }
   .play-panel { padding: 24px; }
 }
@@ -149,9 +140,8 @@ footer { display: flex; justify-content: space-between; gap: 20px; padding: 25px
   .topbar { min-height: 74px; }
   .game-nav { gap: 3px; }
   .game-nav a, .player-chip { padding: 7px 10px; font-size: 13px; }
-  .landing-grid, .results-layout { grid-template-columns: 1fr; }
-  .landing-grid { padding-block: 45px 55px; }
-  .hero-visual img { height: 290px; border-radius: 90px 20px 90px 20px; }
+  .results-layout { grid-template-columns: 1fr; }
+  .landing-grid { padding-block: 55px 60px; }
   .how { grid-template-columns: 1fr; padding-block: 45px; }
   .how > div { min-height: auto; }
   .step { margin-bottom: 10px; }
@@ -166,7 +156,9 @@ footer { display: flex; justify-content: space-between; gap: 20px; padding: 25px
 }
 @media (max-width: 480px) {
   .brand { gap: 9px; font-size: 18px; }
-  .brand::before { width: 29px; height: 29px; }
+  .brand-mark { width: 29px; height: 29px; }
+  .brand-mark::before { left: 12px; height: 9px; top: 5px; }
+  .brand-mark::after { left: 10px; top: 11px; }
   .game-nav a, .player-chip { padding: 6px 8px; font-size: 12px; }
   .game-page .game-nav a:nth-child(2) { display: none; }
   .intro h1 { font-size: 48px; }
