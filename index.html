@@ -10,7 +10,8 @@
 <body>
   <header class="site-header">
     <a class="site-logo" href="index.html">Мир камня</a>
-    <nav class="site-nav" aria-label="Основная навигация">
+    <button class="menu-toggle" type="button" aria-label="Открыть меню" aria-controls="site-navigation" aria-expanded="false"><span class="menu-toggle-lines" aria-hidden="true"></span></button>
+    <nav id="site-navigation" class="site-nav" aria-label="Основная навигация">
       <ul>
         <li><a href="index.html" aria-current="page">Главная</a></li>
         <li><a href="catalog.html">Каталог пород</a></li>
@@ -29,7 +30,6 @@
       </div>
       <figure class="hero-image">
         <img src="assets/images/rocks/granite.jpg" alt="Образец крупнозернистого гранита">
-        <figcaption><a href="https://commons.wikimedia.org/wiki/File:Granite,_Kism%C3%B3r%C3%A1gy.jpg">Wikimedia Commons, Public Domain</a></figcaption>
       </figure>
     </section>
 
@@ -52,7 +52,6 @@
       </div>
       <figure>
         <img src="assets/images/rocks/andesite.jpg" alt="Образец миндалекаменного андезита">
-        <figcaption><a href="https://commons.wikimedia.org/wiki/File:Amygdaloidal_andesite.jpg">Wikimedia Commons, CC BY-SA 3.0</a></figcaption>
       </figure>
     </section>
 
@@ -72,10 +71,10 @@
         <a class="rock-preview" href="catalog.html#obsidian"><img src="assets/images/rocks/obsidian.jpg" alt="Образцы обсидиана"><span>Обсидиан</span></a>
         <a class="rock-preview" href="catalog.html#pumice"><img src="assets/images/rocks/pumice.jpg" alt="Образец пемзы"><span>Пемза</span></a>
       </div>
-      <p class="sources">Фактическая основа: <a href="https://www.usgs.gov/faqs/what-are-igneous-rocks">USGS — Igneous rocks</a>, <a href="https://www.usgs.gov/educational-resources/whats-new-weeks-9-12">USGS — Rock types</a>. Источники изображений приведены в каталоге.</p>
+      <p class="sources">Фактическая основа: <a href="https://www.usgs.gov/faqs/what-are-igneous-rocks">USGS — Igneous rocks</a>, <a href="https://www.usgs.gov/educational-resources/whats-new-weeks-9-12">USGS — Rock types</a>. Источники изображений указаны на отдельной странице.</p>
     </section>
   </main>
 
-  <footer class="site-footer"><div><strong>Мир камня</strong><p>Учебный проект Силуянова Никиты</p></div><a href="assignments.html">Учебные задания</a></footer>
+  <footer class="site-footer"><div><strong>Мир камня</strong><p>Учебный проект Силуянова Никиты</p></div><div class="footer-links"><a href="assignments.html">Учебные задания</a><a href="credits.html">Источники фото</a></div></footer>
 </body>
 </html>

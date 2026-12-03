@@ -6,11 +6,13 @@
   <title>Мир камня — Задание 2</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/pic.css">
+  <script src="js/script.js" defer></script>
 </head>
 <body>
   <header class="site-header">
     <a class="site-logo" href="index.html">Мир камня</a>
-    <nav class="site-nav" aria-label="Основная навигация">
+    <button class="menu-toggle" type="button" aria-label="Открыть меню" aria-controls="site-navigation" aria-expanded="false"><span class="menu-toggle-lines" aria-hidden="true"></span></button>
+    <nav id="site-navigation" class="site-nav" aria-label="Основная навигация">
       <ul>
         <li><a href="index.html">Главная</a></li>
         <li><a href="catalog.html">Каталог пород</a></li>

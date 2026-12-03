@@ -51,7 +51,7 @@ function makeElement(tag, className, text = '') {
   return element;
 }
 
-function shuffle(items) {
+function randomizeOrder(items) {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -95,7 +95,7 @@ function addQuestion() {
 function showAnswers(card) {
   const { question, area } = card;
   const multiple = question.correct.length > 1;
-  const options = shuffle(question.answers.map((text, index) => ({ text, index })));
+  const options = randomizeOrder(question.answers.map((text, index) => ({ text, index })));
   const confirm = multiple ? makeElement('button', 'primary', 'Ответить') : null;
 
   if (confirm) {
@@ -201,7 +201,7 @@ function showReview(card) {
 }
 
 function startQuiz() {
-  order = shuffle(questions);
+  order = randomizeOrder(questions);
   cards = [];
   score = 0;
   result.textContent = '';
