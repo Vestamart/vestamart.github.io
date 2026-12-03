@@ -38,3 +38,6 @@ body,.game-page{background:#fff}
 .result-hero{background:#f4f8ed}
 @media(max-width:850px){.landing-grid{max-width:none}.intro{padding:55px 24px}.game-layout{grid-template-columns:1fr}.sidebar{display:flex;gap:22px;align-items:center;padding:15px 24px;border-right:0;border-bottom:1px solid var(--line)}.sidebar .eyebrow,.level-list,.quiet-link{display:none}.stat{border:0;padding:0;gap:8px}.stat strong{font-size:20px}.play-panel{padding:28px 24px}.how{grid-template-columns:1fr}.how>div{padding:18px 24px;border-bottom:1px solid var(--line)}.how p{margin:5px 0}.arena{height:350px}}
 @media(max-width:560px){.intro h1{font-size:56px}.sidebar{justify-content:space-between}.stat span{font-size:9px}.play-panel h2{font-size:32px}.challenge-description{font-size:15px}.easy-clock{top:16%;font-size:74px}.easy-target{top:70%}.lamp{width:76px;height:76px;font-size:35px}.waypoint{width:40px;height:40px}}
+.moving-target,.moving-target:hover{transform:none;transition:none}
+
+.route-hint{top:18px;bottom:auto}

@@ -9,7 +9,7 @@
   const pools = [
     [2.0, 2.4, 2.8, 3.2, 3.6, 4.0],
     [1.0, 1.05, 1.1, 1.15, 1.2, 1.25],
-    [5.0, 4.7, 4.4, 4.1, 3.8, 3.5]
+    [6.0, 5.7, 5.4, 5.1, 4.8, 4.5]
   ];
   const rand = (a,b) => Math.random() * (b-a) + a;
   const pick = arr => arr[Math.floor(Math.random()*arr.length)];
@@ -44,9 +44,11 @@
   };
   const levelOne = seconds => {
     text('challenge-title',`Останови время на ${seconds.toFixed(1)} сек.`);
-    text('challenge-description','Нажми «СТОП», когда секундомер покажет нужное время. Допуск ±0,75 сек.');
+    text('challenge-description','Кнопка прыгает по полю. Нажми «СТОП» в нужную секунду. Допуск ±0,75 сек.');
     const display=document.createElement('div');display.className='countdown easy-clock';display.textContent='0.0';arena.append(display);
-    const target=document.createElement('button');target.type='button';target.className='game-target easy-target';target.textContent='СТОП';target.setAttribute('aria-label','Остановить секундомер');arena.append(target);
+    const target=document.createElement('button');target.type='button';target.className='game-target moving-target';target.textContent='СТОП';target.setAttribute('aria-label','Остановить секундомер');arena.append(target);
+    const moveTarget=()=>{const box=arena.getBoundingClientRect();target.style.left=`${rand(12,Math.max(13,box.width-132))}px`;target.style.top=`${rand(Math.min(165,box.height-125),Math.max(166,box.height-125))}px`};
+    moveTarget();const movement=setInterval(moveTarget,1100);state.timers.push(movement);
     const start=performance.now();
     const clock=setInterval(()=>{if(!state.running||state.locked){clearInterval(clock);return}display.textContent=((performance.now()-start)/1000).toFixed(1)},50);
     state.timers.push(clock);
@@ -77,9 +79,22 @@
     const hole=document.createElement('div');hole.className='hole';hole.textContent='🕳️';hole.setAttribute('aria-label','Норка');
     const box=arena.getBoundingClientRect(),width=box.width,height=box.height;
     const left=rand(12,Math.max(13,width*.14)),right=rand(Math.max(width*.7,width-150),Math.max(width*.71,width-105));
-    let mx=left,my=rand(height*.54,Math.max(height*.55,height-100)),hx=Math.min(width-90,right),hy=rand(48,Math.max(49,height*.29));
+    let mx=left,my=rand(height*.54,Math.max(height*.55,height-100)),hx=Math.min(width-90,right),hy=rand(105,Math.max(106,height*.38));
     mouse.style.left=mx+'px';mouse.style.top=my+'px';hole.style.left=hx+'px';hole.style.top=hy+'px';arena.append(mouse,hole);
-    const points=[1,2].map((n,i)=>{const t=(i+1)/3;const marker=document.createElement('div');marker.className='waypoint';marker.textContent=n;marker.setAttribute('aria-label',`Контрольная точка ${n}`);const x=mx+(hx-mx)*t,y=my+(hy-my)*t+Math.sin(Math.PI*t)*65;marker.style.left=Math.max(15,Math.min(width-55,x))+'px';marker.style.top=Math.max(40,Math.min(height-55,y))+'px';arena.append(marker);return {element:marker,x:parseFloat(marker.style.left),y:parseFloat(marker.style.top)}});
+    const pointPosition=(top,previous)=>{
+      const minY=top?88:height*.58,maxY=top?height*.38:height-70;
+      let best=null,bestDistance=-1;
+      for(let attempt=0;attempt<40;attempt++){
+        const x=rand(45,Math.max(46,width-65)),y=rand(minY,Math.max(minY+1,maxY));
+        const distance=Math.min(Math.hypot(x-mx,y-my),Math.hypot(x-hx,y-hy),previous?Math.hypot(x-previous.x,y-previous.y):Infinity);
+        if(distance>bestDistance){best={x,y};bestDistance=distance}
+        if(distance>=95)return {x,y};
+      }
+      return best;
+    };
+    const firstTop=Math.random()<.5;
+    const positions=[pointPosition(firstTop,null)];positions.push(pointPosition(!firstTop,positions[0]));
+    const points=positions.map(({x,y},i)=>{const marker=document.createElement('div');marker.className='waypoint';marker.textContent=i+1;marker.setAttribute('aria-label',`Контрольная точка ${i+1}`);marker.style.left=x+'px';marker.style.top=y+'px';arena.append(marker);return {element:marker,x,y}});
     const note=document.createElement('span');note.className='arena-sub route-hint';note.textContent='СНАЧАЛА ТОЧКА 1';arena.append(note);
     const timer=document.createElement('div');timer.className='countdown route-timer';arena.append(timer);
     const start=performance.now(),countdown=setInterval(()=>{timer.textContent=Math.max(0,(limit-(performance.now()-start)/1000)).toFixed(1)},50);state.timers.push(countdown);
