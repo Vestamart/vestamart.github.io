@@ -7,9 +7,9 @@
   const arena = $('arena');
   const state = { player: player.trim().slice(0, 24), level: 0, round: 0, score: 0, successes: 0, seconds: 150, running: true, challenge: null, used: [[], [], []], outcomes: [], timers: [], tick: null, locked: false };
   const pools = [
-    [2.4, 2.8, 3.2, 3.6, 4.0, 4.4],
-    [1.1, 1.25, 1.4, 1.55, 1.7, 1.85],
-    [4.5, 4.2, 3.9, 3.6, 3.3, 3.0]
+    [2.0, 2.4, 2.8, 3.2, 3.6, 4.0],
+    [1.0, 1.05, 1.1, 1.15, 1.2, 1.25],
+    [5.0, 4.7, 4.4, 4.1, 3.8, 3.5]
   ];
   const rand = (a,b) => Math.random() * (b-a) + a;
   const pick = arr => arr[Math.floor(Math.random()*arr.length)];
@@ -25,8 +25,6 @@
   };
   const feedback = (message,good) => { const el=$('feedback');el.textContent=message;el.className='feedback '+(good?'good':'bad'); };
   const nextValue = () => {const options=pools[state.level].filter(v=>!state.used[state.level].includes(v));const value=pick(options);state.used[state.level].push(value);return value};
-  const addGrid = () => {const grid=document.createElement('div');grid.className='arena-grid';arena.append(grid)};
-  const place = (el,w=110,h=110) => {const r=arena.getBoundingClientRect();el.style.left=`${rand(15,Math.max(16,r.width-w-15))}px`;el.style.top=`${rand(15,Math.max(16,r.height-h-15))}px`};
   const finishRound = (correct, detail) => {
     if(state.locked || !state.running)return;
     state.locked=true; clean();
@@ -38,7 +36,7 @@
   };
   const startRound = () => {
     if(!state.running)return;
-    clean();state.locked=false;feedback('',true);update();addGrid();
+    clean();state.locked=false;feedback('',true);update();
     const value=nextValue();state.challenge=value;
     if(state.level===0) levelOne(value);
     if(state.level===1) levelTwo(value);
@@ -46,41 +44,53 @@
   };
   const levelOne = seconds => {
     text('challenge-title',`Останови время на ${seconds.toFixed(1)} сек.`);
-    text('challenge-description','Нажми на движущуюся кнопку, когда секундомер покажет нужное время. Допуск ±0,45 сек.');
-    const display=document.createElement('div');display.className='countdown';display.style.cssText='position:absolute;top:24px;left:28px;font-size:64px;z-index:1';display.textContent='0.0';arena.append(display);
-    const target=document.createElement('button');target.type='button';target.className='game-target';target.textContent='СТОП';target.setAttribute('aria-label','Остановить секундомер');arena.append(target);place(target,125,125);
+    text('challenge-description','Нажми «СТОП», когда секундомер покажет нужное время. Допуск ±0,75 сек.');
+    const display=document.createElement('div');display.className='countdown easy-clock';display.textContent='0.0';arena.append(display);
+    const target=document.createElement('button');target.type='button';target.className='game-target easy-target';target.textContent='СТОП';target.setAttribute('aria-label','Остановить секундомер');arena.append(target);
     const start=performance.now();
     const clock=setInterval(()=>{if(!state.running||state.locked){clearInterval(clock);return}display.textContent=((performance.now()-start)/1000).toFixed(1)},50);
     state.timers.push(clock);
-    const moving=setInterval(()=>{if(!state.locked)place(target,125,125)},950);
-    state.timers.push(moving);
-    for(let i=0;i<5;i++){const d=document.createElement('span');d.className='distractor';d.textContent=pick(['✦','◌','⌁','✳']);place(d,35,35);arena.append(d)}
-    target.addEventListener('click',()=>{const elapsed=(performance.now()-start)/1000;const diff=Math.abs(elapsed-seconds);finishRound(diff<=.45,`Отклонение: ${diff.toFixed(2)} сек.`)});
-    later(()=>finishRound(false,'Время вышло.'),(seconds+1.6)*1000);
+    target.addEventListener('click',()=>{const elapsed=(performance.now()-start)/1000;const diff=Math.abs(elapsed-seconds);finishRound(diff<=.75,`Отклонение: ${diff.toFixed(2)} сек.`)});
+    later(()=>finishRound(false,'Время вышло.'),(seconds+1.8)*1000);
   };
   const levelTwo = limit => {
-    text('challenge-title','Двойной клик по свету');
-    text('challenge-description',`Дождись вспышки и дважды щёлкни по лампе за ${limit.toFixed(2)} сек. Ранний клик штрафуется.`);
-    const lamp=document.createElement('button');lamp.type='button';lamp.className='lamp';lamp.textContent='💡';lamp.setAttribute('aria-label','Лампа');arena.append(lamp);place(lamp,110,110);
-    const hint=document.createElement('span');hint.className='arena-sub';hint.style.cssText='position:absolute;bottom:24px;left:24px';hint.textContent='ЖДЁМ СИГНАЛ…';arena.append(hint);
-    let litAt=0;
-    lamp.addEventListener('dblclick',()=>{if(!litAt){finishRound(false,'Ты нажал до сигнала.');return}const reaction=(performance.now()-litAt)/1000;finishRound(reaction<=limit,`Реакция: ${reaction.toFixed(2)} сек.`)});
-    later(()=>{if(state.locked)return;litAt=performance.now();lamp.classList.add('lit');hint.textContent='СЕЙЧАС! ДВОЙНОЙ КЛИК';later(()=>finishRound(false,'Лампа погасла.'),limit*1000)},rand(1500,3300));
+    text('challenge-title','Найди загоревшуюся лампу');
+    text('challenge-description',`Три лампы меняют места. После вспышки дважды щёлкни по светящейся за ${limit.toFixed(2)} сек. Ошибка снимает очки.`);
+    const lamps=Array.from({length:3},(_,i)=>{const lamp=document.createElement('button');lamp.type='button';lamp.className='lamp';lamp.textContent='💡';lamp.setAttribute('aria-label',`Лампа ${i+1}`);arena.append(lamp);return lamp});
+    const position=()=>{const box=arena.getBoundingClientRect();const width=box.width;const height=box.height;const spots=[.18,.5,.82];const shuffled=[...spots].sort(()=>Math.random()-.5);lamps.forEach((lamp,i)=>{lamp.style.left=`${Math.max(4,Math.min(width-96,width*shuffled[i]-45))}px`;lamp.style.top=`${Math.max(55,Math.min(height-115,height*rand(.35,.68)-45))}px`})};
+    position();
+    const movement=setInterval(position,850);state.timers.push(movement);
+    const hint=document.createElement('span');hint.className='arena-sub lamp-hint';hint.textContent='ЖДЁМ СИГНАЛ…';arena.append(hint);
+    let litAt=0,active=null;
+    lamps.forEach(lamp=>lamp.addEventListener('dblclick',()=>{
+      if(!litAt){finishRound(false,'Ты нажал до сигнала.');return}
+      if(lamp!==active){finishRound(false,'Нужна светящаяся лампа.');return}
+      const reaction=(performance.now()-litAt)/1000;
+      finishRound(reaction<=limit,`Реакция: ${reaction.toFixed(2)} сек.`);
+    }));
+    later(()=>{if(state.locked)return;clearInterval(movement);active=pick(lamps);litAt=performance.now();active.classList.add('lit');hint.textContent='СЕЙЧАС! ДВОЙНОЙ КЛИК';later(()=>finishRound(false,'Лампа погасла.'),limit*1000)},rand(1300,2500));
   };
   const levelThree = limit => {
-    text('challenge-title','Мышка спешит домой');
-    text('challenge-description',`Перетащи мышку в норку за ${limit.toFixed(1)} сек. Положение каждый раз меняется.`);
-    const mouse=document.createElement('div');mouse.className='mouse';mouse.textContent='🐭';mouse.setAttribute('role','img');mouse.setAttribute('aria-label','Мышка, перетащите к норке');
+    text('challenge-title','Проведи мышку по маршруту');
+    text('challenge-description',`Перетащи мышку через точки 1 и 2 по порядку, затем в норку за ${limit.toFixed(1)} сек.`);
+    const mouse=document.createElement('div');mouse.className='mouse';mouse.textContent='🐭';mouse.setAttribute('role','img');mouse.setAttribute('aria-label','Мышка, перетащите через точки в норку');
     const hole=document.createElement('div');hole.className='hole';hole.textContent='🕳️';hole.setAttribute('aria-label','Норка');
-    arena.append(mouse,hole);place(mouse,90,90);place(hole,90,90);
-    const r=arena.getBoundingClientRect();let mx=parseFloat(mouse.style.left),my=parseFloat(mouse.style.top),hx=parseFloat(hole.style.left),hy=parseFloat(hole.style.top);
-    if(Math.hypot(mx-hx,my-hy)<r.width*.4){hx=Math.max(10,Math.min(r.width-100,r.width-mx-100));hy=Math.max(10,Math.min(r.height-100,r.height-my-100));hole.style.left=hx+'px';hole.style.top=hy+'px'}
-    const line=document.createElement('div');line.className='trail';const dx=hx-mx,dy=hy-my;line.style.left=(mx+44)+'px';line.style.top=(my+44)+'px';line.style.width=Math.hypot(dx,dy)+'px';line.style.transform=`rotate(${Math.atan2(dy,dx)}rad)`;arena.insertBefore(line,mouse);
-    const timer=document.createElement('div');timer.className='countdown';timer.style.cssText='position:absolute;right:24px;top:18px;font-size:45px';arena.append(timer);
-    const start=performance.now();const countdown=setInterval(()=>{timer.textContent=Math.max(0,(limit-(performance.now()-start)/1000)).toFixed(1)},50);state.timers.push(countdown);
-    let dragging=false,offsetX=0,offsetY=0;
+    const box=arena.getBoundingClientRect(),width=box.width,height=box.height;
+    const left=rand(12,Math.max(13,width*.14)),right=rand(Math.max(width*.7,width-150),Math.max(width*.71,width-105));
+    let mx=left,my=rand(height*.54,Math.max(height*.55,height-100)),hx=Math.min(width-90,right),hy=rand(48,Math.max(49,height*.29));
+    mouse.style.left=mx+'px';mouse.style.top=my+'px';hole.style.left=hx+'px';hole.style.top=hy+'px';arena.append(mouse,hole);
+    const points=[1,2].map((n,i)=>{const t=(i+1)/3;const marker=document.createElement('div');marker.className='waypoint';marker.textContent=n;marker.setAttribute('aria-label',`Контрольная точка ${n}`);const x=mx+(hx-mx)*t,y=my+(hy-my)*t+Math.sin(Math.PI*t)*65;marker.style.left=Math.max(15,Math.min(width-55,x))+'px';marker.style.top=Math.max(40,Math.min(height-55,y))+'px';arena.append(marker);return {element:marker,x:parseFloat(marker.style.left),y:parseFloat(marker.style.top)}});
+    const note=document.createElement('span');note.className='arena-sub route-hint';note.textContent='СНАЧАЛА ТОЧКА 1';arena.append(note);
+    const timer=document.createElement('div');timer.className='countdown route-timer';arena.append(timer);
+    const start=performance.now(),countdown=setInterval(()=>{timer.textContent=Math.max(0,(limit-(performance.now()-start)/1000)).toFixed(1)},50);state.timers.push(countdown);
+    let dragging=false,offsetX=0,offsetY=0,nextPoint=0;
     mouse.addEventListener('pointerdown',e=>{dragging=true;offsetX=e.clientX-mouse.getBoundingClientRect().left;offsetY=e.clientY-mouse.getBoundingClientRect().top;mouse.setPointerCapture(e.pointerId)});
-    mouse.addEventListener('pointermove',e=>{if(!dragging||state.locked)return;const box=arena.getBoundingClientRect();mx=Math.max(0,Math.min(box.width-90,e.clientX-box.left-offsetX));my=Math.max(0,Math.min(box.height-90,e.clientY-box.top-offsetY));mouse.style.left=mx+'px';mouse.style.top=my+'px';if(Math.hypot(mx-hx,my-hy)<66)finishRound(true,'Мышка в норке!')});
+    mouse.addEventListener('pointermove',e=>{
+      if(!dragging||state.locked)return;
+      const area=arena.getBoundingClientRect();mx=Math.max(0,Math.min(area.width-90,e.clientX-area.left-offsetX));my=Math.max(0,Math.min(area.height-90,e.clientY-area.top-offsetY));mouse.style.left=mx+'px';mouse.style.top=my+'px';
+      if(nextPoint<points.length && Math.hypot(mx-points[nextPoint].x,my-points[nextPoint].y)<42){points[nextPoint].element.classList.add('done');nextPoint++;note.textContent=nextPoint<2?'ТЕПЕРЬ ТОЧКА 2':'ТЕПЕРЬ В НОРКУ'}
+      if(nextPoint===2 && Math.hypot(mx-hx,my-hy)<62)finishRound(true,'Мышка прошла весь маршрут!');
+    });
     mouse.addEventListener('pointerup',()=>{dragging=false});mouse.addEventListener('pointercancel',()=>{dragging=false});
     later(()=>finishRound(false,'Мышка не успела.'),limit*1000);
   };
