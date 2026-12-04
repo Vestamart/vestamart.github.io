@@ -17,11 +17,13 @@
   </header>
 
   <main>
-    <section class="page-intro"><p class="eyebrow">JavaScript · Вариант 3</p><h1>Слова</h1>
+    <section class="page-intro"><p class="eyebrow">JavaScript · Вариант 2</p><h1>Слова</h1>
     <p class="intro">Введите слова и числа через дефис. Перетащите элементы на рабочее поле и нажимайте на них, чтобы собрать строку.</p></section>
-    <section class="panel output-panel" aria-labelledby="output-title">
-      <h2 id="output-title">Выбранные слова <span class="number">3</span></h2>
-      <div id="output" class="output" role="log" aria-label="Выбранные слова"><span class="hint">Здесь появятся слова в порядке нажатия</span></div>
+    <section class="panel board-panel" aria-labelledby="board-title">
+      <h2 id="board-title">Рабочее поле <span class="number">3</span></h2>
+      <div id="board" class="board" role="group" aria-labelledby="board-title">
+        <p id="board-hint" class="hint">Перетащите сюда элементы из списка</p>
+      </div>
     </section>
     <div class="words-layout">
       <section class="panel" id="source" aria-labelledby="source-title">
@@ -29,7 +31,7 @@
         <p class="hint">Строчные, заглавные, числа</p>
         <div id="tokens" class="tokens"></div>
       </section>
-      <section class="panel" aria-labelledby="board-title">
+      <section class="panel compose-panel" aria-labelledby="output-title">
         <form id="parse-form">
           <label for="phrase">Исходная строка</label>
           <div class="form-row">
@@ -38,9 +40,9 @@
           </div>
           <p id="parse-error" role="status"></p>
         </form>
-        <h2 id="board-title">Рабочее поле <span class="number">1</span></h2>
-        <div id="board" class="board" role="group" aria-labelledby="board-title">
-          <p id="board-hint" class="hint">Перетащите сюда элементы из списка</p>
+        <div class="output-panel">
+          <h2 id="output-title">Собранная строка <span class="number">1</span></h2>
+          <div id="output" class="output" role="log" aria-label="Собранная строка"><span class="hint">Здесь появятся слова в порядке нажатия</span></div>
         </div>
         <p class="hint keyboard-hint">С клавиатуры: пробел переносит элемент между полями, стрелки двигают его, Enter добавляет слово в строку.</p>
       </section>

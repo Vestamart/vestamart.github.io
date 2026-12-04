@@ -1,130 +1,456 @@
 (() => {
-  'use strict';
-  const player = sessionStorage.getItem('tiktak-player') || new URLSearchParams(location.search).get('player');
-  if (!player || player.trim().length < 2) { location.replace('index.html'); return; }
-  sessionStorage.setItem('tiktak-player', player.trim().slice(0, 24));
-  const $ = id => document.getElementById(id);
-  const arena = $('arena');
-  const state = { player: player.trim().slice(0, 24), level: 0, round: 0, score: 0, successes: 0, seconds: 150, running: true, challenge: null, used: [[], [], []], outcomes: [], timers: [], tick: null, locked: false };
+  "use strict";
+  const player =
+    sessionStorage.getItem("tiktak-player") ||
+    new URLSearchParams(location.search).get("player");
+  if (!player || player.trim().length < 2) {
+    location.replace("index.html");
+    return;
+  }
+  sessionStorage.setItem("tiktak-player", player.trim().slice(0, 24));
+  const $ = (id) => document.getElementById(id);
+  const arena = $("arena");
+  const state = {
+    player: player.trim().slice(0, 24),
+    level: 0,
+    round: 0,
+    score: 0,
+    successes: 0,
+    seconds: 150,
+    running: true,
+    challenge: null,
+    used: [[], [], []],
+    outcomes: [],
+    timers: [],
+    tick: null,
+    locked: false,
+  };
   const pools = [
     [2.0, 2.4, 2.8, 3.2, 3.6, 4.0],
     [1.0, 1.05, 1.1, 1.15, 1.2, 1.25],
-    [6.0, 5.7, 5.4, 5.1, 4.8, 4.5]
+    [6.0, 5.7, 5.4, 5.1, 4.8, 4.5],
   ];
-  const rand = (a,b) => Math.random() * (b-a) + a;
-  const pick = arr => arr[Math.floor(Math.random()*arr.length)];
-  const later = (fn, ms) => { const id = setTimeout(fn,ms); state.timers.push(id); return id; };
-  const clean = () => { state.timers.forEach(clearTimeout); state.timers=[]; arena.replaceChildren(); };
-  const text = (id,value) => { $(id).textContent=value; };
-  const format = seconds => `${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;
-  const update = () => {
-    text('global-time',format(state.seconds)); text('score',state.score);
-    text('level-tag',`УРОВЕНЬ ${state.level+1} / 3`); text('round-tag',`ВОПРОС ${Math.min(state.round+1,4)} / 4`);
-    for (let i=1;i<=3;i++) $('level-indicator-'+i).classList.toggle('active',i===state.level+1);
-    $('progress').replaceChildren(...Array.from({length:4},(_,i)=>{const dot=document.createElement('span');if(i<state.round)dot.className=state.outcomes[i]?'good':'bad';return dot}));
+  const rand = (a, b) => Math.random() * (b - a) + a;
+  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const later = (fn, ms) => {
+    const id = setTimeout(fn, ms);
+    state.timers.push(id);
+    return id;
   };
-  const feedback = (message,good) => { const el=$('feedback');el.textContent=message;el.className='feedback '+(good?'good':'bad'); };
-  const nextValue = () => {const options=pools[state.level].filter(v=>!state.used[state.level].includes(v));const value=pick(options);state.used[state.level].push(value);return value};
+  const clean = () => {
+    state.timers.forEach(clearTimeout);
+    state.timers = [];
+    arena.replaceChildren();
+  };
+  const text = (id, value) => {
+    $(id).textContent = value;
+  };
+  const format = (seconds) =>
+    `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+  const update = () => {
+    text("global-time", format(state.seconds));
+    text("score", state.score);
+    text("level-tag", `УРОВЕНЬ ${state.level + 1} / 3`);
+    text("round-tag", `ВОПРОС ${Math.min(state.round + 1, 4)} / 4`);
+    for (let i = 1; i <= 3; i++) {
+      $("level-indicator-" + i).classList.toggle(
+        "active",
+        i === state.level + 1,
+      );
+    }
+    $("progress").replaceChildren(
+      ...Array.from({ length: 4 }, (_, i) => {
+        const dot = document.createElement("span");
+        if (i < state.round) {
+          dot.className = state.outcomes[i] ? "good" : "bad";
+        }
+        return dot;
+      }),
+    );
+  };
+  const feedback = (message, good) => {
+    const el = $("feedback");
+    el.textContent = message;
+    el.className = "feedback " + (good ? "good" : "bad");
+  };
+  const nextValue = () => {
+    const options = pools[state.level].filter(
+      (v) => !state.used[state.level].includes(v),
+    );
+    const value = pick(options);
+    state.used[state.level].push(value);
+    return value;
+  };
   const finishRound = (correct, detail) => {
-    if(state.locked || !state.running)return;
-    state.locked=true; clean();
-    const award = [100,150,200][state.level];
-    if(correct){state.successes++;state.score+=award;feedback(`Верно! +${award} очков. ${detail}`,true)}
-    else{state.score=Math.max(0,state.score-35);feedback(`Промах. −35 очков. ${detail}`,false)}
-    state.outcomes.push(correct);state.round++; update();
-    later(()=>{if(state.round>=4) endLevel();else startRound()},1250);
+    if (state.locked || !state.running) {
+      return;
+    }
+    state.locked = true;
+    clean();
+    const award = [100, 150, 200][state.level];
+    if (correct) {
+      state.successes++;
+      state.score += award;
+      feedback(`Верно! +${award} очков. ${detail}`, true);
+    } else {
+      state.score = Math.max(0, state.score - 35);
+      feedback(`Промах. −35 очков. ${detail}`, false);
+    }
+    state.outcomes.push(correct);
+    state.round++;
+    update();
+    later(() => {
+      if (state.round >= 4) {
+        endLevel();
+      } else {
+        startRound();
+      }
+    }, 1250);
   };
   const startRound = () => {
-    if(!state.running)return;
-    clean();state.locked=false;feedback('',true);update();
-    const value=nextValue();state.challenge=value;
-    if(state.level===0) levelOne(value);
-    if(state.level===1) levelTwo(value);
-    if(state.level===2) levelThree(value);
+    if (!state.running) {
+      return;
+    }
+    clean();
+    state.locked = false;
+    feedback("", true);
+    update();
+    const value = nextValue();
+    state.challenge = value;
+    if (state.level === 0) levelOne(value);
+    if (state.level === 1) levelTwo(value);
+    if (state.level === 2) levelThree(value);
   };
-  const levelOne = seconds => {
-    text('challenge-title',`Останови время на ${seconds.toFixed(1)} сек.`);
-    text('challenge-description','Кнопка прыгает по полю. Нажми «СТОП» в нужную секунду. Допуск ±0,75 сек.');
-    const display=document.createElement('div');display.className='countdown easy-clock';display.textContent='0.0';arena.append(display);
-    const target=document.createElement('button');target.type='button';target.className='game-target moving-target';target.textContent='СТОП';target.setAttribute('aria-label','Остановить секундомер');arena.append(target);
-    const moveTarget=()=>{const box=arena.getBoundingClientRect();target.style.left=`${rand(12,Math.max(13,box.width-132))}px`;target.style.top=`${rand(Math.min(165,box.height-125),Math.max(166,box.height-125))}px`};
-    moveTarget();const movement=setInterval(moveTarget,1100);state.timers.push(movement);
-    const start=performance.now();
-    const clock=setInterval(()=>{if(!state.running||state.locked){clearInterval(clock);return}display.textContent=((performance.now()-start)/1000).toFixed(1)},50);
+  const levelOne = (seconds) => {
+    text("challenge-title", `Останови время на ${seconds.toFixed(1)} сек.`);
+    text(
+      "challenge-description",
+      "Кнопка прыгает по полю. Нажми «СТОП» в нужную секунду. Допуск ±0,75 сек.",
+    );
+    const display = document.createElement("div");
+    display.className = "countdown easy-clock";
+    display.textContent = "0.0";
+    arena.append(display);
+    const target = document.createElement("button");
+    target.type = "button";
+    target.className = "game-target moving-target";
+    target.textContent = "СТОП";
+    target.setAttribute("aria-label", "Остановить секундомер");
+    arena.append(target);
+    const moveTarget = () => {
+      const box = arena.getBoundingClientRect();
+      target.style.left = `${rand(12, Math.max(13, box.width - 132))}px`;
+      target.style.top = `${rand(Math.min(165, box.height - 125), Math.max(166, box.height - 125))}px`;
+    };
+    moveTarget();
+    const movement = setInterval(moveTarget, 1100);
+    state.timers.push(movement);
+    const start = performance.now();
+    const clock = setInterval(() => {
+      if (!state.running || state.locked) {
+        clearInterval(clock);
+        return;
+      }
+      display.textContent = ((performance.now() - start) / 1000).toFixed(1);
+    }, 50);
     state.timers.push(clock);
-    target.addEventListener('click',()=>{const elapsed=(performance.now()-start)/1000;const diff=Math.abs(elapsed-seconds);finishRound(diff<=.75,`Отклонение: ${diff.toFixed(2)} сек.`)});
-    later(()=>finishRound(false,'Время вышло.'),(seconds+1.8)*1000);
+    target.addEventListener("click", () => {
+      const elapsed = (performance.now() - start) / 1000;
+      const diff = Math.abs(elapsed - seconds);
+      finishRound(diff <= 0.75, `Отклонение: ${diff.toFixed(2)} сек.`);
+    });
+    later(() => finishRound(false, "Время вышло."), (seconds + 1.8) * 1000);
   };
-  const levelTwo = limit => {
-    text('challenge-title','Найди загоревшуюся лампу');
-    text('challenge-description',`Три лампы меняют места. После вспышки дважды щёлкни по светящейся за ${limit.toFixed(2)} сек. Ошибка снимает очки.`);
-    const lamps=Array.from({length:3},(_,i)=>{const lamp=document.createElement('button');lamp.type='button';lamp.className='lamp';lamp.textContent='💡';lamp.setAttribute('aria-label',`Лампа ${i+1}`);arena.append(lamp);return lamp});
-    const position=()=>{const box=arena.getBoundingClientRect();const width=box.width;const height=box.height;const spots=[.18,.5,.82];const shuffled=[...spots].sort(()=>Math.random()-.5);lamps.forEach((lamp,i)=>{lamp.style.left=`${Math.max(4,Math.min(width-96,width*shuffled[i]-45))}px`;lamp.style.top=`${Math.max(55,Math.min(height-115,height*rand(.35,.68)-45))}px`})};
+  const levelTwo = (limit) => {
+    text("challenge-title", "Найди загоревшуюся лампу");
+    text(
+      "challenge-description",
+      `Три лампы меняют места. После вспышки дважды щёлкни по светящейся за ${limit.toFixed(2)} сек. Ошибка снимает очки.`,
+    );
+    const lamps = Array.from({ length: 3 }, (_, i) => {
+      const lamp = document.createElement("button");
+      lamp.type = "button";
+      lamp.className = "lamp";
+      lamp.textContent = "💡";
+      lamp.setAttribute("aria-label", `Лампа ${i + 1}`);
+      arena.append(lamp);
+      return lamp;
+    });
+    const position = () => {
+      const box = arena.getBoundingClientRect();
+      const width = box.width;
+      const height = box.height;
+      const spots = [0.18, 0.5, 0.82];
+      const shuffled = [...spots].sort(() => Math.random() - 0.5);
+      lamps.forEach((lamp, i) => {
+        lamp.style.left = `${Math.max(4, Math.min(width - 96, width * shuffled[i] - 45))}px`;
+        lamp.style.top = `${Math.max(55, Math.min(height - 115, height * rand(0.35, 0.68) - 45))}px`;
+      });
+    };
     position();
-    const movement=setInterval(position,850);state.timers.push(movement);
-    const hint=document.createElement('span');hint.className='arena-sub lamp-hint';hint.textContent='ЖДЁМ СИГНАЛ…';arena.append(hint);
-    let litAt=0,active=null;
-    lamps.forEach(lamp=>lamp.addEventListener('dblclick',()=>{
-      if(!litAt){finishRound(false,'Ты нажал до сигнала.');return}
-      if(lamp!==active){finishRound(false,'Нужна светящаяся лампа.');return}
-      const reaction=(performance.now()-litAt)/1000;
-      finishRound(reaction<=limit,`Реакция: ${reaction.toFixed(2)} сек.`);
-    }));
-    later(()=>{if(state.locked)return;clearInterval(movement);active=pick(lamps);litAt=performance.now();active.classList.add('lit');hint.textContent='СЕЙЧАС! ДВОЙНОЙ КЛИК';later(()=>finishRound(false,'Лампа погасла.'),limit*1000)},rand(1300,2500));
+    const movement = setInterval(position, 850);
+    state.timers.push(movement);
+    const hint = document.createElement("span");
+    hint.className = "arena-sub lamp-hint";
+    hint.textContent = "ЖДЁМ СИГНАЛ…";
+    arena.append(hint);
+    let litAt = 0;
+    let active = null;
+    lamps.forEach((lamp) =>
+      lamp.addEventListener("dblclick", () => {
+        if (!litAt) {
+          finishRound(false, "Ты нажал до сигнала.");
+          return;
+        }
+        if (lamp !== active) {
+          finishRound(false, "Нужна светящаяся лампа.");
+          return;
+        }
+        const reaction = (performance.now() - litAt) / 1000;
+        finishRound(reaction <= limit, `Реакция: ${reaction.toFixed(2)} сек.`);
+      }),
+    );
+    later(
+      () => {
+        if (state.locked) {
+          return;
+        }
+        clearInterval(movement);
+        active = pick(lamps);
+        litAt = performance.now();
+        active.classList.add("lit");
+        hint.textContent = "СЕЙЧАС! ДВОЙНОЙ КЛИК";
+        later(() => finishRound(false, "Лампа погасла."), limit * 1000);
+      },
+      rand(1300, 2500),
+    );
   };
-  const levelThree = limit => {
-    text('challenge-title','Проведи мышку по маршруту');
-    text('challenge-description',`Перетащи мышку через точки 1 и 2 по порядку, затем в норку за ${limit.toFixed(1)} сек.`);
-    const mouse=document.createElement('div');mouse.className='mouse';mouse.textContent='🐭';mouse.setAttribute('role','img');mouse.setAttribute('aria-label','Мышка, перетащите через точки в норку');
-    const hole=document.createElement('div');hole.className='hole';hole.textContent='🕳️';hole.setAttribute('aria-label','Норка');
-    const box=arena.getBoundingClientRect(),width=box.width,height=box.height;
-    const left=rand(12,Math.max(13,width*.14)),right=rand(Math.max(width*.7,width-150),Math.max(width*.71,width-105));
-    let mx=left,my=rand(height*.54,Math.max(height*.55,height-100)),hx=Math.min(width-90,right),hy=rand(105,Math.max(106,height*.38));
-    mouse.style.left=mx+'px';mouse.style.top=my+'px';hole.style.left=hx+'px';hole.style.top=hy+'px';arena.append(mouse,hole);
-    const pointPosition=(top,previous)=>{
-      const minY=top?88:height*.58,maxY=top?height*.38:height-70;
-      let best=null,bestDistance=-1;
-      for(let attempt=0;attempt<40;attempt++){
-        const x=rand(45,Math.max(46,width-65)),y=rand(minY,Math.max(minY+1,maxY));
-        const distance=Math.min(Math.hypot(x-mx,y-my),Math.hypot(x-hx,y-hy),previous?Math.hypot(x-previous.x,y-previous.y):Infinity);
-        if(distance>bestDistance){best={x,y};bestDistance=distance}
-        if(distance>=95)return {x,y};
+  const levelThree = (limit) => {
+    text("challenge-title", "Проведи мышку по маршруту");
+    text(
+      "challenge-description",
+      `Перетащи мышку через точки 1 и 2 по порядку, затем в норку за ${limit.toFixed(1)} сек.`,
+    );
+    const mouse = document.createElement("div");
+    mouse.className = "mouse";
+    mouse.textContent = "🐭";
+    mouse.setAttribute("role", "img");
+    mouse.setAttribute("aria-label", "Мышка, перетащите через точки в норку");
+    const hole = document.createElement("div");
+    hole.className = "hole";
+    hole.textContent = "🕳️";
+    hole.setAttribute("aria-label", "Норка");
+    const box = arena.getBoundingClientRect();
+    const width = box.width;
+    const height = box.height;
+    const left = rand(12, Math.max(13, width * 0.14));
+    const right = rand(
+      Math.max(width * 0.7, width - 150),
+      Math.max(width * 0.71, width - 105),
+    );
+    let mx = left;
+    let my = rand(height * 0.54, Math.max(height * 0.55, height - 100));
+    const hx = Math.min(width - 90, right);
+    const hy = rand(105, Math.max(106, height * 0.38));
+    mouse.style.left = mx + "px";
+    mouse.style.top = my + "px";
+    hole.style.left = hx + "px";
+    hole.style.top = hy + "px";
+    arena.append(mouse, hole);
+    const pointPosition = (top, previous) => {
+      const minY = top ? 88 : height * 0.58;
+      const maxY = top ? height * 0.38 : height - 70;
+      let best = null;
+      let bestDistance = -1;
+      for (let attempt = 0; attempt < 40; attempt++) {
+        const x = rand(45, Math.max(46, width - 65));
+        const y = rand(minY, Math.max(minY + 1, maxY));
+        const distance = Math.min(
+          Math.hypot(x - mx, y - my),
+          Math.hypot(x - hx, y - hy),
+          previous ? Math.hypot(x - previous.x, y - previous.y) : Infinity,
+        );
+        if (distance > bestDistance) {
+          best = { x, y };
+          bestDistance = distance;
+        }
+        if (distance >= 95) {
+          return { x, y };
+        }
       }
       return best;
     };
-    const firstTop=Math.random()<.5;
-    const positions=[pointPosition(firstTop,null)];positions.push(pointPosition(!firstTop,positions[0]));
-    const points=positions.map(({x,y},i)=>{const marker=document.createElement('div');marker.className='waypoint';marker.textContent=i+1;marker.setAttribute('aria-label',`Контрольная точка ${i+1}`);marker.style.left=x+'px';marker.style.top=y+'px';arena.append(marker);return {element:marker,x,y}});
-    const note=document.createElement('span');note.className='arena-sub route-hint';note.textContent='СНАЧАЛА ТОЧКА 1';arena.append(note);
-    const timer=document.createElement('div');timer.className='countdown route-timer';arena.append(timer);
-    const start=performance.now(),countdown=setInterval(()=>{timer.textContent=Math.max(0,(limit-(performance.now()-start)/1000)).toFixed(1)},50);state.timers.push(countdown);
-    let dragging=false,offsetX=0,offsetY=0,nextPoint=0;
-    mouse.addEventListener('pointerdown',e=>{dragging=true;offsetX=e.clientX-mouse.getBoundingClientRect().left;offsetY=e.clientY-mouse.getBoundingClientRect().top;mouse.setPointerCapture(e.pointerId)});
-    mouse.addEventListener('pointermove',e=>{
-      if(!dragging||state.locked)return;
-      const area=arena.getBoundingClientRect();mx=Math.max(0,Math.min(area.width-90,e.clientX-area.left-offsetX));my=Math.max(0,Math.min(area.height-90,e.clientY-area.top-offsetY));mouse.style.left=mx+'px';mouse.style.top=my+'px';
-      if(nextPoint<points.length && Math.hypot(mx-points[nextPoint].x,my-points[nextPoint].y)<42){points[nextPoint].element.classList.add('done');nextPoint++;note.textContent=nextPoint<2?'ТЕПЕРЬ ТОЧКА 2':'ТЕПЕРЬ В НОРКУ'}
-      if(nextPoint===2 && Math.hypot(mx-hx,my-hy)<62)finishRound(true,'Мышка прошла весь маршрут!');
+    const firstTop = Math.random() < 0.5;
+    const positions = [pointPosition(firstTop, null)];
+    positions.push(pointPosition(!firstTop, positions[0]));
+    const points = positions.map(({ x, y }, i) => {
+      const marker = document.createElement("div");
+      marker.className = "waypoint";
+      marker.textContent = i + 1;
+      marker.setAttribute("aria-label", `Контрольная точка ${i + 1}`);
+      marker.style.left = x + "px";
+      marker.style.top = y + "px";
+      arena.append(marker);
+      return { element: marker, x, y };
     });
-    mouse.addEventListener('pointerup',()=>{dragging=false});mouse.addEventListener('pointercancel',()=>{dragging=false});
-    later(()=>finishRound(false,'Мышка не успела.'),limit*1000);
+    const note = document.createElement("span");
+    note.className = "arena-sub route-hint";
+    note.textContent = "СНАЧАЛА ТОЧКА 1";
+    arena.append(note);
+    const timer = document.createElement("div");
+    timer.className = "countdown route-timer";
+    arena.append(timer);
+    const start = performance.now();
+    const countdown = setInterval(() => {
+      timer.textContent = Math.max(
+        0,
+        limit - (performance.now() - start) / 1000,
+      ).toFixed(1);
+    }, 50);
+    state.timers.push(countdown);
+    let dragging = false;
+    let offsetX = 0;
+    let offsetY = 0;
+    let nextPoint = 0;
+    mouse.addEventListener("pointerdown", (e) => {
+      dragging = true;
+      offsetX = e.clientX - mouse.getBoundingClientRect().left;
+      offsetY = e.clientY - mouse.getBoundingClientRect().top;
+      mouse.setPointerCapture(e.pointerId);
+    });
+    mouse.addEventListener("pointermove", (e) => {
+      if (!dragging || state.locked) {
+        return;
+      }
+      const area = arena.getBoundingClientRect();
+      mx = Math.max(
+        0,
+        Math.min(area.width - 90, e.clientX - area.left - offsetX),
+      );
+      my = Math.max(
+        0,
+        Math.min(area.height - 90, e.clientY - area.top - offsetY),
+      );
+      mouse.style.left = mx + "px";
+      mouse.style.top = my + "px";
+      if (
+        nextPoint < points.length &&
+        Math.hypot(mx - points[nextPoint].x, my - points[nextPoint].y) < 42
+      ) {
+        points[nextPoint].element.classList.add("done");
+        nextPoint++;
+        note.textContent = nextPoint < 2 ? "ТЕПЕРЬ ТОЧКА 2" : "ТЕПЕРЬ В НОРКУ";
+      }
+      if (nextPoint === 2 && Math.hypot(mx - hx, my - hy) < 62) {
+        finishRound(true, "Мышка прошла весь маршрут!");
+      }
+    });
+    mouse.addEventListener("pointerup", () => {
+      dragging = false;
+    });
+    mouse.addEventListener("pointercancel", () => {
+      dragging = false;
+    });
+    later(() => finishRound(false, "Мышка не успела."), limit * 1000);
   };
-  const showModal = (eyebrow,title,description,button,action) => {text('transition-eyebrow',eyebrow);text('transition-title',title);text('transition-text',description);text('transition-button',button);$('transition').classList.remove('hidden');$('transition-button').onclick=action;$('transition-button').focus()};
+  const showModal = (eyebrow, title, description, button, action) => {
+    text("transition-eyebrow", eyebrow);
+    text("transition-title", title);
+    text("transition-text", description);
+    text("transition-button", button);
+    $("transition").classList.remove("hidden");
+    $("transition-button").onclick = action;
+    $("transition-button").focus();
+  };
   const endLevel = () => {
     clean();
-    if(state.successes<2){endGame('Уровень не пройден','Для перехода нужно выполнить минимум 2 задания из 4. Попробуй ещё раз!');return}
-    if(state.level===2){endGame('Все уровни пройдены','Отличная работа! Ты успел пройти все испытания.');return}
-    showModal('УРОВЕНЬ ПРОЙДЕН',`Уровень ${state.level+1} завершён`,`${state.successes} из ${state.round} успешных заданий. Текущий счет: ${state.score}. Следующий уровень быстрее и приносит больше очков.`,'Следующий уровень →',()=>{state.level++;state.round=0;state.successes=0;state.outcomes=[];$('transition').classList.add('hidden');startRound()});
+    if (state.successes < 2) {
+      endGame(
+        "Уровень не пройден",
+        "Для перехода нужно выполнить минимум 2 задания из 4. Попробуй ещё раз!",
+      );
+      return;
+    }
+    if (state.level === 2) {
+      endGame(
+        "Все уровни пройдены",
+        "Отличная работа! Ты успел пройти все испытания.",
+      );
+      return;
+    }
+    showModal(
+      "УРОВЕНЬ ПРОЙДЕН",
+      `Уровень ${state.level + 1} завершён`,
+      `${state.successes} из ${state.round} успешных заданий. Текущий счет: ${state.score}. Следующий уровень быстрее и приносит больше очков.`,
+      "Следующий уровень →",
+      () => {
+        state.level++;
+        state.round = 0;
+        state.successes = 0;
+        state.outcomes = [];
+        $("transition").classList.add("hidden");
+        startRound();
+      },
+    );
   };
-  const endGame = (title,description) => {
-    if(!state.running)return;state.running=false;clean();clearInterval(state.tick);
-    const entry={name:state.player,score:state.score,level:state.level+1,completed:title==='Все уровни пройдены',date:new Date().toISOString(),reason:title};
-    try{const old=JSON.parse(localStorage.getItem('tiktak-results')||'[]');const results=Array.isArray(old)?old:[];results.push(entry);localStorage.setItem('tiktak-results',JSON.stringify(results.slice(-100)))}catch(e){console.warn('Результат не удалось записать',e)}
-    sessionStorage.setItem('tiktak-last-result',JSON.stringify(entry));
-    showModal('ИГРА ЗАВЕРШЕНА',title,description+` Итог: ${state.score} очков.`,'Смотреть рейтинг →',()=>location.href='results.html');
+  const endGame = (title, description) => {
+    if (!state.running) {
+      return;
+    }
+    state.running = false;
+    clean();
+    clearInterval(state.tick);
+    const entry = {
+      name: state.player,
+      score: state.score,
+      level: state.level + 1,
+      completed: title === "Все уровни пройдены",
+      date: new Date().toISOString(),
+      reason: title,
+    };
+    try {
+      const old = JSON.parse(localStorage.getItem("tiktak-results") || "[]");
+      const results = Array.isArray(old) ? old : [];
+      results.push(entry);
+      localStorage.setItem(
+        "tiktak-results",
+        JSON.stringify(results.slice(-100)),
+      );
+    } catch (e) {
+      console.warn("Результат не удалось записать", e);
+    }
+    sessionStorage.setItem("tiktak-last-result", JSON.stringify(entry));
+    showModal(
+      "ИГРА ЗАВЕРШЕНА",
+      title,
+      description + ` Итог: ${state.score} очков.`,
+      "Смотреть рейтинг →",
+      () => (location.href = "results.html"),
+    );
   };
-  $('finish-level').addEventListener('click',()=>{if(!state.running)return;if(state.successes>=2){endLevel()}else{endGame('Уровень завершён досрочно','Недостаточно правильных ответов для перехода дальше.')}});
-  text('player-label',state.player);
-  state.tick=setInterval(()=>{if(!state.running||!$('transition').classList.contains('hidden'))return;state.seconds--;update();if(state.seconds<=0)endGame('Время вышло','Общее время игры истекло.')},1000);
+  $("finish-level").addEventListener("click", () => {
+    if (!state.running) {
+      return;
+    }
+    if (state.successes >= 2) {
+      endLevel();
+    } else {
+      endGame(
+        "Уровень завершён досрочно",
+        "Недостаточно правильных ответов для перехода дальше.",
+      );
+    }
+  });
+  text("player-label", state.player);
+  state.tick = setInterval(() => {
+    if (!state.running || !$("transition").classList.contains("hidden")) {
+      return;
+    }
+    state.seconds--;
+    update();
+    if (state.seconds <= 0) {
+      endGame("Время вышло", "Общее время игры истекло.");
+    }
+  }, 1000);
   startRound();
 })();

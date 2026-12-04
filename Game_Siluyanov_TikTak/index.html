@@ -13,6 +13,6 @@
   </main>
   <section class="how"><div><span class="step">01</span><strong>Останови таймер</strong><p>Поймай прыгающую кнопку с допуском 0,75 сек.</p></div><div><span class="step">02</span><strong>Поймай свет</strong><p>Найди одну светящуюся лампу из трех.</p></div><div><span class="step">03</span><strong>Успей к норке</strong><p>Проведи мышку через две точки к норке.</p></div></section>
   <footer>Тик-так <span>Учебная игра на чувство времени</span></footer>
-  <script>document.getElementById('start-form').addEventListener('submit',e=>{const input=document.getElementById('player');input.value=input.value.trim();if(input.value.length<2){e.preventDefault();input.setCustomValidity('Введите минимум 2 символа');input.reportValidity()}else{input.setCustomValidity('');sessionStorage.setItem('tiktak-player',input.value)}})</script>
+  <script src="start.js"></script>
 </body>
 </html>

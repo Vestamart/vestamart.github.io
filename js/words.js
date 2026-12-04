@@ -9,25 +9,18 @@ const output = document.querySelector('#output');
 const outputHint = output.firstElementChild;
 const alphabet = new Intl.Collator('ru');
 const items = [];
+const boardColor = '#d1d1d1';
 let drag;
 let suppressClick = false;
 
-function randomColor() {
-  return 'hsl(' + Math.floor(Math.random() * 360) + ' 60% 36%)';
+function randomHue() {
+  return Math.floor(Math.random() * 360);
 }
 
-function differentColor(...excluded) {
-  let next = randomColor();
-  while (excluded.includes(next)) next = randomColor();
+function differentHue(...excluded) {
+  let next = randomHue();
+  while (excluded.includes(next)) next = randomHue();
   return next;
-}
-
-let listColor = randomColor();
-try {
-  listColor = differentColor(sessionStorage.getItem('words-list-color'));
-  sessionStorage.setItem('words-list-color', listColor);
-} catch {
-  // A local file can run with browser storage disabled.
 }
 
 function parseWords(input) {
@@ -59,9 +52,7 @@ function updateHint() {
 
 function moveToBoard(item, x, y) {
   if (!item.onBoard) {
-    item.color = differentColor(listColor, item.color);
-    item.button.style.setProperty('--color', item.color);
-    item.button.style.borderColor = '';
+    item.button.style.setProperty('--color', boardColor);
     item.onBoard = true;
     board.append(item.button);
   }
@@ -71,8 +62,7 @@ function moveToBoard(item, x, y) {
 
 function returnToList(item) {
   item.onBoard = false;
-  item.button.style.setProperty('--color', listColor);
-  item.button.style.borderColor = item.color;
+  item.button.style.setProperty('--color', item.color);
   const next = items.slice(items.indexOf(item) + 1).find(other => !other.onBoard);
   tokens.insertBefore(item.button, next?.button ?? null);
   updateHint();
@@ -81,7 +71,7 @@ function returnToList(item) {
 function appendWord(item) {
   const word = document.createElement('span');
   word.textContent = item.word;
-  word.style.color = item.color;
+  word.style.color = item.textColor;
   outputHint.hidden = true;
   output.append(word);
 }
@@ -148,7 +138,10 @@ function createToken(item) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'token';
-  button.style.setProperty('--color', listColor);
+  item.hue = differentHue(...items.filter(other => other.hue !== undefined).map(other => other.hue));
+  item.color = 'hsl(' + item.hue + ' 85% 72%)';
+  item.textColor = 'hsl(' + item.hue + ' 75% 34%)';
+  button.style.setProperty('--color', item.color);
   const key = document.createElement('small');
   key.textContent = item.key;
   button.append(key, item.word);

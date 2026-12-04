@@ -1,7 +1,3 @@
-:root {
-  --accent: var(--green-dark);
-}
-
 [hidden] {
   display: none !important;
 }
@@ -15,102 +11,145 @@ button {
   cursor: pointer;
 }
 
-button:disabled {
-  cursor: default;
-}
-
 :focus-visible {
   outline: 3px solid #3455dc;
   outline-offset: 3px;
 }
 
+.page-intro {
+  margin-bottom: 1.5rem;
+}
+
 .panel {
-  padding: 1rem;
-  border: 1px solid var(--line);
-  border-radius: .9rem;
-  background: #fff;
   min-width: 0;
+  padding: 1rem;
+  border: 2px solid #393d3b;
+  background: #fff;
+}
+
+.panel h2 {
+  margin-bottom: .65rem;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
 }
 
 .number {
-  color: #535f7b;
-  font-size: .8rem;
-  margin-left: .4rem;
+  color: #58625a;
+  font-size: .9rem;
+  margin-left: .3rem;
 }
 
 .hint {
-  color: #536078;
   margin: 0;
+  color: #536078;
   font-size: .9rem;
 }
 
-.output {
-  min-height: 3rem;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: .4rem .75rem;
-  overflow-wrap: anywhere;
-}
-
-.output span:not(.hint) {
-  font-weight: 750;
-}
-
-.output-panel {
+.board-panel {
   margin-bottom: 1rem;
-  border-left: 4px solid #b6455c;
+}
+
+.board {
+  position: relative;
+  min-height: 8rem;
+  border: 2px solid #335dff;
+  background: #fff;
+}
+
+.board .hint {
+  padding: 1rem;
+  pointer-events: none;
 }
 
 .words-layout {
   display: grid;
-  grid-template-columns: minmax(10rem, 1fr) minmax(0, 3fr);
+  grid-template-columns: minmax(12rem, 1fr) minmax(0, 2.2fr);
   gap: 1rem;
+}
+
+.words-layout > .panel {
+  min-height: 26rem;
 }
 
 .tokens {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
   gap: .45rem;
   margin-top: .85rem;
+}
+
+.token {
+  max-width: 100%;
+  min-width: 6rem;
+  padding: .3rem .6rem;
+  border: 0;
+  border-radius: 2px;
+  color: #202420;
+  background: var(--color);
+  overflow-wrap: anywhere;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: left;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.token small {
+  margin-right: .4rem;
+  font-size: .8em;
+}
+
+.board .token {
+  position: absolute;
+}
+
+.drag-preview {
+  position: fixed;
+  z-index: 40;
+  pointer-events: none;
+  cursor: grabbing;
+}
+
+.drag-source {
+  opacity: .35;
+}
+
+label {
+  display: block;
+  font-weight: 700;
 }
 
 .form-row {
   display: flex;
   flex-wrap: wrap;
   gap: .5rem;
-  margin-block: .35rem .8rem;
-}
-
-label {
-  font-weight: 650;
+  margin: .35rem 0 .75rem;
 }
 
 input {
-  flex: 1 1 12rem;
+  flex: 1 1 16rem;
   min-width: 0;
   padding: .55rem .65rem;
-  border: 1px solid #aab3c9;
-  border-radius: .5rem;
+  border: 1px solid #9fa4a2;
+  border-radius: 2px;
   color: inherit;
+  background: #f0f0f0;
 }
 
 .primary {
-  border: 1px solid transparent;
-  border-radius: .5rem;
-  background: var(--accent);
-  color: white;
   padding: .55rem .85rem;
-  font-weight: 650;
+  border: 1px solid #aeb1af;
+  border-radius: 2px;
+  background: #d3d3d3;
+  color: #202420;
+  font-weight: 700;
 }
 
 .primary:hover {
-  background: #273d30;
-}
-
-.primary:disabled {
-  opacity: .55;
+  background: #bfc2c0;
 }
 
 #parse-error {
@@ -122,59 +161,37 @@ input {
   margin-bottom: .7rem;
 }
 
-.board {
-  position: relative;
-  min-height: 20rem;
-  border: 1px dashed #819480;
-  border-radius: .6rem;
-  background: #f4f6ef;
+.output-panel {
+  max-width: 34rem;
+  margin-top: 1.4rem;
 }
 
-.board .hint {
-  padding: 1rem;
-  pointer-events: none;
+.output {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem .6rem;
+  min-height: 4.5rem;
+  padding: .75rem;
+  border: 2px solid #e34b53;
+  overflow-wrap: anywhere;
+}
+
+.output span:not(.hint) {
+  font-weight: 700;
 }
 
 .keyboard-hint {
-  margin-top: .7rem;
+  margin-top: 1.1rem;
 }
 
-.token {
-  border: 3px solid transparent;
-  border-radius: 999px .35rem .35rem 999px;
-  padding: .3rem .75rem;
-  color: white;
-  background: var(--color);
-  max-width: 100%;
-  overflow-wrap: anywhere;
-  font-weight: 650;
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-}
-
-.token small {
-  margin-right: .45rem;
-}
-
-.board .token {
-  position: absolute;
-}
-
-.drag-preview {
-  position: fixed;
-  z-index: 10;
-  pointer-events: none;
-  cursor: grabbing;
-}
-
-.drag-source {
-  opacity: .35;
-}
-
-@media (max-width: 450px) {
+@media (max-width: 680px) {
   .words-layout {
     grid-template-columns: 1fr;
+  }
+
+  .words-layout > .panel {
+    min-height: 0;
   }
 
   .tokens {
