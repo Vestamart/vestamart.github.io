@@ -67,8 +67,8 @@ footer { display: flex; justify-content: space-between; gap: 20px; padding: 25px
 .stat span { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .1em; }
 .stat strong { font-size: 26px; font-variant-numeric: tabular-nums; }
 .level-list { margin-top: 30px; border-top: 1px solid var(--line); }
-.level-list > div { padding: 12px 0; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; }
-.level-list > div.active { color: var(--green-dark); font-weight: 700; }
+.level-list > a { padding: 12px 0; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+.level-list > a.active { color: var(--green-dark); font-weight: 700; }
 .level-list span { margin-left: 7px; }
 .quiet-link { display: inline-block; margin-top: 36px; font-size: 13px; }
 .play-panel { min-width: 0; padding: 34px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
@@ -176,4 +176,24 @@ footer { display: flex; justify-content: space-between; gap: 20px; padding: 25px
   .ranking { padding: 20px; }
   .ranking-heading > span { display: none; }
   .table-head, .ranking-row { grid-template-columns: 1fr 65px 55px; font-size: 12px; }
+}
+
+.game-picker { margin: 0 0 28px; padding: 0; border: 0; }
+.game-picker legend { margin-bottom: 12px; font-weight: 700; }
+.start-form .game-picker label { display: flex; align-items: center; gap: 14px; padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); cursor: pointer; }
+.game-picker label:has(input:checked) { border-color: var(--green-dark); background: #e5ebe3; }
+.game-picker input { flex: none; width: 18px; height: 18px; accent-color: var(--green-dark); }
+.game-picker strong, .game-picker small { display: block; }
+.game-picker small { color: var(--muted); font-weight: 400; }
+.level-list > a { display: block; }
+.level-list > a:hover { background: #e5ebe3; }
+.modal { overflow-y: auto; }
+.modal-card { max-height: calc(100dvh - 40px); overflow-y: auto; }
+:focus-visible { outline: 3px solid var(--sand); outline-offset: 3px; }
+@media (max-width: 700px) {
+  .sidebar { flex-wrap: wrap; }
+  .sidebar .level-list { display: flex; flex: 1 0 100%; gap: 8px; margin-top: 0; }
+  .level-list > a { flex: 1; font-size: 12px; }
+  .level-list span { display: block; margin-left: 0; }
+  .modal-card { padding: 24px; }
 }

@@ -12,12 +12,14 @@
   const arena = $("arena");
   const state = {
     player: player.trim().slice(0, 24),
-    level: 0,
+    level: /^[123]$/.test(new URLSearchParams(location.search).get("game"))
+      ? Number(new URLSearchParams(location.search).get("game")) - 1 : 0,
     round: 0,
     score: 0,
     successes: 0,
     seconds: 150,
     running: true,
+    started: false,
     challenge: null,
     used: [[], [], []],
     outcomes: [],
@@ -50,13 +52,16 @@
   const update = () => {
     text("global-time", format(state.seconds));
     text("score", state.score);
-    text("level-tag", `УРОВЕНЬ ${state.level + 1} / 3`);
+    text("level-tag", `ИГРА ${state.level + 1} / 3`);
     text("round-tag", `ВОПРОС ${Math.min(state.round + 1, 4)} / 4`);
     for (let i = 1; i <= 3; i++) {
       $("level-indicator-" + i).classList.toggle(
         "active",
         i === state.level + 1,
       );
+      if (i === state.level + 1) {
+        $("level-indicator-" + i).setAttribute("aria-current", "page");
+      }
     }
     $("progress").replaceChildren(
       ...Array.from({ length: 4 }, (_, i) => {
@@ -359,38 +364,14 @@
     text("transition-text", description);
     text("transition-button", button);
     $("transition").classList.remove("hidden");
+    document.querySelector(".game-layout").inert = true;
     $("transition-button").onclick = action;
     $("transition-button").focus();
   };
   const endLevel = () => {
-    clean();
-    if (state.successes < 2) {
-      endGame(
-        "Уровень не пройден",
-        "Для перехода нужно выполнить минимум 2 задания из 4. Попробуй ещё раз!",
-      );
-      return;
-    }
-    if (state.level === 2) {
-      endGame(
-        "Все уровни пройдены",
-        "Отличная работа! Ты успел пройти все испытания.",
-      );
-      return;
-    }
-    showModal(
-      "УРОВЕНЬ ПРОЙДЕН",
-      `Уровень ${state.level + 1} завершён`,
-      `${state.successes} из ${state.round} успешных заданий. Текущий счет: ${state.score}. Следующий уровень быстрее и приносит больше очков.`,
-      "Следующий уровень →",
-      () => {
-        state.level++;
-        state.round = 0;
-        state.successes = 0;
-        state.outcomes = [];
-        $("transition").classList.add("hidden");
-        startRound();
-      },
+    endGame(
+      state.successes >= 2 ? "Игра пройдена" : "Попробуй ещё раз",
+      `Успешных попыток: ${state.successes} из ${state.round}. Для победы нужно минимум две. Любую другую игру можно выбрать на главной.`,
     );
   };
   const endGame = (title, description) => {
@@ -404,7 +385,8 @@
       name: state.player,
       score: state.score,
       level: state.level + 1,
-      completed: title === "Все уровни пройдены",
+      completed: title === "Игра пройдена",
+      game: state.level + 1,
       date: new Date().toISOString(),
       reason: title,
     };
@@ -432,18 +414,11 @@
     if (!state.running) {
       return;
     }
-    if (state.successes >= 2) {
-      endLevel();
-    } else {
-      endGame(
-        "Уровень завершён досрочно",
-        "Недостаточно правильных ответов для перехода дальше.",
-      );
-    }
+    endLevel();
   });
   text("player-label", state.player);
   state.tick = setInterval(() => {
-    if (!state.running || !$("transition").classList.contains("hidden")) {
+    if (!state.running || !state.started || !$("transition").classList.contains("hidden")) {
       return;
     }
     state.seconds--;
@@ -452,5 +427,25 @@
       endGame("Время вышло", "Общее время игры истекло.");
     }
   }, 1000);
-  startRound();
+  const instructions = [
+    ["Точный момент", "На экране появится целевое время и секундомер. Нажми прыгающую кнопку «СТОП» как можно ближе к цели. Допустимое отклонение — ±0,75 секунды."],
+    ["Световой сигнал", "Дождись, пока одна из трёх ламп загорится. Дважды быстро нажми именно на неё. После вспышки у тебя будет от 1 до 1,25 секунды. Не нажимай заранее."],
+    ["Мышь и норка", "Зажми мышку пальцем или указателем и перетащи её через точки 1 и 2 по порядку, затем в норку. На маршрут даётся от 4,5 до 6 секунд."]
+  ];
+  update();
+  text("challenge-title", instructions[state.level][0]);
+  text("challenge-description", "Прочитай правила и нажми «Начать игру», когда будешь готов.");
+  showModal(
+    "КАК ИГРАТЬ · ИГРА " + (state.level + 1),
+    instructions[state.level][0],
+    instructions[state.level][1] + ` Всего 4 попытки и 150 секунд. Для победы нужны 2 успеха. Успех: +${[100, 150, 200][state.level]} очков, промах: −35 (счёт не ниже нуля). Сейчас таймер стоит.`,
+    "Начать игру →",
+    () => {
+      $("transition").classList.add("hidden");
+      document.querySelector(".game-layout").inert = false;
+      state.started = true;
+      startRound();
+      $("finish-level").focus();
+    },
+  );
 })();

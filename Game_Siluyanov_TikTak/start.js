@@ -1,5 +1,9 @@
 const startForm = document.getElementById("start-form");
 
+document.getElementById("player").addEventListener("input", (event) => {
+  event.target.setCustomValidity("");
+});
+
 startForm.addEventListener("submit", (event) => {
   const playerInput = document.getElementById("player");
   playerInput.value = playerInput.value.trim();

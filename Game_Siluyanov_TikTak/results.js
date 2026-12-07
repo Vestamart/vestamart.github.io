@@ -15,7 +15,7 @@
       ? "Время тебе<br><em>подвластно.</em>"
       : "Каждая секунда<br><em>на счету.</em>";
     $("result-message").textContent =
-      `${last.name}, ${last.reason.toLowerCase()}. Ты дошёл до уровня ${last.level} и набрал ${last.score} очков.`;
+      `${last.name}, ${last.reason.toLowerCase()}. ${last.game ? "Игра «" + ["Точный момент", "Световой сигнал", "Мышь и норка"][last.game - 1] + "»." : "Достигнут уровень " + last.level + "."} Твой счёт: ${last.score} очков.`;
     $("result-score").textContent = last.score;
   }
   const list = $("ranking-list");
@@ -47,7 +47,7 @@
     identity.append(name, date);
     who.append(rank, identity);
     const level = document.createElement("span");
-    level.textContent = `${item.level || 1} / 3`;
+    level.textContent = item.game ? `Игра ${item.game}` : `Ур. ${item.level || 1}`;
     const score = document.createElement("strong");
     score.textContent = String(item.score || 0);
     row.append(who, level, score);
