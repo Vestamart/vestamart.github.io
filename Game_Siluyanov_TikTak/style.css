@@ -202,3 +202,6 @@ footer { display: flex; justify-content: space-between; gap: 20px; padding: 25px
 .level-list > .level-step { display: block; padding: 12px 0; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; margin: 0; }
 .level-list > .level-step.active { color: var(--green-dark); font-weight: 700; }
 @media (max-width: 700px) { .level-list > .level-step { flex: 1; font-size: 12px; } }
+
+.modal-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.modal-actions a { margin-top: 12px; font-size: 14px; text-decoration: underline; }

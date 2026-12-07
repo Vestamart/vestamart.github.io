@@ -365,6 +365,7 @@
     text("transition-title", title);
     text("transition-text", description);
     text("transition-button", button);
+    $("transition-alternative").hidden = true;
     $("transition").classList.remove("hidden");
     document.querySelector(".game-layout").inert = true;
     $("transition-button").onclick = action;
@@ -382,7 +383,7 @@
     }
     endGame(
       state.successes >= 2 ? (practice ? "Игра пройдена" : "Все игры пройдены") : "Попробуй ещё раз",
-      `Успешных попыток: ${state.successes} из ${state.round}. Для победы нужно минимум две. ${practice ? "Выбери другую игру на главной." : "Результат прохождения сохранён в рейтинге."}`,
+      `Успешных попыток: ${state.successes} из ${state.round}. Для победы нужно минимум две. ${practice ? "Попробуй ещё раз или выбери другую игру." : "Результат прохождения сохранён в рейтинге."}`,
     );
   };
   const endGame = (title, description) => {
@@ -420,9 +421,10 @@
       practice ? "ТРЕНИРОВКА ЗАВЕРШЕНА" : "ИГРА ЗАВЕРШЕНА",
       title,
       description + ` Итог: ${state.score} очков.`,
-      practice ? "Выбрать игру →" : "Смотреть рейтинг →",
-      () => (location.href = practice ? "index.html?mode=practice" : "results.html"),
+      practice ? "Попробовать ещё раз" : "Смотреть рейтинг →",
+      practice ? restartPractice : () => (location.href = "results.html"),
     );
+    $("transition-alternative").hidden = !practice;
   };
   $("finish-level").addEventListener("click", () => {
     if (!state.running) {
@@ -431,16 +433,41 @@
     endLevel();
   });
   text("player-label", state.player);
-  state.tick = setInterval(() => {
-    if (!state.running || !state.started || !$("transition").classList.contains("hidden")) {
-      return;
-    }
-    state.seconds--;
-    update();
-    if (state.seconds <= 0) {
-      endGame("Время вышло", "Общее время игры истекло.");
-    }
-  }, 1000);
+  const startClock = () => {
+    clearInterval(state.tick);
+    state.tick = setInterval(() => {
+      if (!state.running || !state.started || !$("transition").classList.contains("hidden")) {
+        return;
+      }
+      state.seconds--;
+      update();
+      if (state.seconds <= 0) {
+        endGame("Время вышло", "Общее время игры истекло.");
+      }
+    }, 1000);
+  };
+  const restartPractice = () => {
+    clean();
+    Object.assign(state, {
+      round: 0,
+      score: 0,
+      successes: 0,
+      seconds: 150,
+      running: true,
+      started: true,
+      challenge: null,
+      used: [[], [], []],
+      outcomes: [],
+      locked: false,
+    });
+    $("transition").classList.add("hidden");
+    $("transition-alternative").hidden = true;
+    document.querySelector(".game-layout").inert = false;
+    startClock();
+    startRound();
+    (arena.querySelector("button") || $("finish-level")).focus();
+  };
+  startClock();
   const instructions = [
     ["Точный момент", "На экране появится целевое время и секундомер. Нажми прыгающую кнопку «СТОП» как можно ближе к цели. Допустимое отклонение — ±0,75 секунды."],
     ["Световой сигнал", "Дождись, пока одна из трёх ламп загорится. Дважды быстро нажми именно на неё. После вспышки у тебя будет от 1 до 1,25 секунды. Не нажимай заранее."],
