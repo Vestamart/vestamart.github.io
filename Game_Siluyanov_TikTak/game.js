@@ -88,20 +88,19 @@
     state.used[state.level].push(value);
     return value;
   };
-  // A full bonus rewards perfect timing; using the entire allowance gives no bonus.
-  const performanceBonus = (elapsed, allowance) =>
-    Math.round(100 * Math.max(0, Math.min(1, 1 - elapsed / allowance)));
-  const finishRound = (correct, detail, bonus = 0) => {
+  // Scale linearly from the maximum at zero deviation to zero at the limit.
+  const performancePoints = (deviation, allowance, maximum) =>
+    Math.round(maximum * Math.max(0, Math.min(1, 1 - Math.abs(deviation) / allowance)));
+  const finishRound = (correct, detail, points = 0) => {
     if (state.locked || !state.running) {
       return;
     }
     state.locked = true;
     clean();
-    const award = [100, 150, 200][state.level];
     if (correct) {
       state.successes++;
-      state.score += award + bonus;
-      feedback(`Верно! +${award + bonus} очков (база: ${award}, бонус: +${bonus}). ${detail}`, true);
+      state.score += points;
+      feedback(`Верно! +${points} очков. ${detail}`, true);
     } else {
       state.score = Math.max(0, state.score - 35);
       feedback(`Промах. −35 очков. ${detail}`, false);
@@ -166,8 +165,9 @@
     state.timers.push(clock);
     target.addEventListener("click", () => {
       const elapsed = (performance.now() - start) / 1000;
-      const diff = Math.abs(elapsed - seconds);
-      finishRound(diff <= 0.75, `Отклонение: ${diff.toFixed(2)} сек.`, performanceBonus(diff, 0.75));
+      // Compare whole milliseconds so both edges of the tolerance are inclusive.
+      const diff = Math.abs(Math.round(elapsed * 1000) - Math.round(seconds * 1000)) / 1000;
+      finishRound(diff <= 0.75, `Отклонение: ${diff.toFixed(3)} сек.`, performancePoints(diff, 0.75, 200));
     });
     later(() => finishRound(false, "Время вышло."), (seconds + 1.8) * 1000);
   };
@@ -217,7 +217,7 @@
           return;
         }
         const reaction = (performance.now() - litAt) / 1000;
-        finishRound(reaction <= limit, `Реакция: ${reaction.toFixed(2)} сек.`, performanceBonus(reaction, limit));
+        finishRound(reaction <= limit, `Реакция: ${reaction.toFixed(2)} сек.`, performancePoints(reaction, limit, 250));
       }),
     );
     later(
@@ -356,7 +356,7 @@
         finishRound(
           elapsed <= limit,
           `Время маршрута: ${elapsed.toFixed(2)} сек.`,
-          performanceBonus(elapsed, limit),
+          performancePoints(elapsed, limit, 300),
         );
       }
     });
@@ -410,7 +410,7 @@
       ...(practice ? { game: state.level + 1 } : {}),
       date: new Date().toISOString(),
       reason: title,
-      scoringVersion: 2,
+      scoringVersion: 3,
     };
     if (!practice) {
       try {
@@ -493,7 +493,7 @@
     showModal(
       (practice ? "ТРЕНИРОВКА" : "НА РЕЙТИНГ") + " · ИГРА " + (state.level + 1),
       instructions[state.level][0],
-      instructions[state.level][1] + (practice ? " Четыре попытки и 150 секунд на эту игру. Результат не попадёт в рейтинг." : " Пройди игры 1 → 2 → 3. На всё прохождение — 150 секунд, по 4 попытки в каждой игре. Для перехода нужны 2 успеха.") + ` Успех: +${[100, 150, 200][state.level]} очков и до +100 бонусных за ${state.level === 0 ? "точность попадания во время" : state.level === 1 ? "скорость реакции после сигнала" : "быстрое прохождение маршрута"}. Промах: −35 (счёт не ниже нуля). Сейчас таймер стоит.`,
+      instructions[state.level][1] + (practice ? " Четыре попытки и 150 секунд на эту игру. Результат не попадёт в рейтинг." : " Пройди игры 1 → 2 → 3. На всё прохождение — 150 секунд, по 4 попытки в каждой игре. Для перехода нужны 2 успеха.") + ` Очки плавно уменьшаются от ${[200, 250, 300][state.level]} до 0: ${state.level === 0 ? "чем меньше модуль отклонения от цели, тем больше очков" : state.level === 1 ? "чем меньше задержка после вспышки, тем больше очков" : "чем быстрее пройден маршрут с момента появления поля, тем больше очков"}.` + " Промах: −35 (счёт не ниже нуля). Сейчас таймер стоит.",
       "Начать игру →",
       () => {
         $("transition").classList.add("hidden");
