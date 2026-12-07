@@ -1,5 +1,7 @@
 (() => {
   "use strict";
+  const params = new URLSearchParams(location.search);
+  const practice = params.get("mode") === "practice";
   const player =
     sessionStorage.getItem("tiktak-player") ||
     new URLSearchParams(location.search).get("player");
@@ -12,8 +14,8 @@
   const arena = $("arena");
   const state = {
     player: player.trim().slice(0, 24),
-    level: /^[123]$/.test(new URLSearchParams(location.search).get("game"))
-      ? Number(new URLSearchParams(location.search).get("game")) - 1 : 0,
+    level: practice && /^[123]$/.test(params.get("game"))
+      ? Number(params.get("game")) - 1 : 0,
     round: 0,
     score: 0,
     successes: 0,
@@ -59,9 +61,9 @@
         "active",
         i === state.level + 1,
       );
-      if (i === state.level + 1) {
-        $("level-indicator-" + i).setAttribute("aria-current", "page");
-      }
+      const indicator = $("level-indicator-" + i);
+      if (i === state.level + 1) indicator.setAttribute("aria-current", "step");
+      else indicator.removeAttribute("aria-current");
     }
     $("progress").replaceChildren(
       ...Array.from({ length: 4 }, (_, i) => {
@@ -369,9 +371,18 @@
     $("transition-button").focus();
   };
   const endLevel = () => {
+    clean();
+    if (!practice && state.successes >= 2 && state.level < 2) {
+      state.level++;
+      state.round = 0;
+      state.successes = 0;
+      state.outcomes = [];
+      showInstructions();
+      return;
+    }
     endGame(
-      state.successes >= 2 ? "Игра пройдена" : "Попробуй ещё раз",
-      `Успешных попыток: ${state.successes} из ${state.round}. Для победы нужно минимум две. Любую другую игру можно выбрать на главной.`,
+      state.successes >= 2 ? (practice ? "Игра пройдена" : "Все игры пройдены") : "Попробуй ещё раз",
+      `Успешных попыток: ${state.successes} из ${state.round}. Для победы нужно минимум две. ${practice ? "Выбери другую игру на главной." : "Результат прохождения сохранён в рейтинге."}`,
     );
   };
   const endGame = (title, description) => {
@@ -385,29 +396,32 @@
       name: state.player,
       score: state.score,
       level: state.level + 1,
-      completed: title === "Игра пройдена",
-      game: state.level + 1,
+      completed: title === "Игра пройдена" || title === "Все игры пройдены",
+      mode: practice ? "practice" : "ranked",
+      ...(practice ? { game: state.level + 1 } : {}),
       date: new Date().toISOString(),
       reason: title,
     };
-    try {
-      const old = JSON.parse(localStorage.getItem("tiktak-results") || "[]");
-      const results = Array.isArray(old) ? old : [];
-      results.push(entry);
-      localStorage.setItem(
-        "tiktak-results",
-        JSON.stringify(results.slice(-100)),
-      );
-    } catch (e) {
-      console.warn("Результат не удалось записать", e);
+    if (!practice) {
+      try {
+        const old = JSON.parse(localStorage.getItem("tiktak-results") || "[]");
+        const results = Array.isArray(old) ? old : [];
+        results.push(entry);
+        localStorage.setItem(
+          "tiktak-results",
+          JSON.stringify(results.slice(-100)),
+        );
+      } catch (e) {
+        console.warn("Результат не удалось записать", e);
+      }
+      sessionStorage.setItem("tiktak-last-result", JSON.stringify(entry));
     }
-    sessionStorage.setItem("tiktak-last-result", JSON.stringify(entry));
     showModal(
-      "ИГРА ЗАВЕРШЕНА",
+      practice ? "ТРЕНИРОВКА ЗАВЕРШЕНА" : "ИГРА ЗАВЕРШЕНА",
       title,
       description + ` Итог: ${state.score} очков.`,
-      "Смотреть рейтинг →",
-      () => (location.href = "results.html"),
+      practice ? "Выбрать игру →" : "Смотреть рейтинг →",
+      () => (location.href = practice ? "index.html?mode=practice" : "results.html"),
     );
   };
   $("finish-level").addEventListener("click", () => {
@@ -432,20 +446,36 @@
     ["Световой сигнал", "Дождись, пока одна из трёх ламп загорится. Дважды быстро нажми именно на неё. После вспышки у тебя будет от 1 до 1,25 секунды. Не нажимай заранее."],
     ["Мышь и норка", "Зажми мышку пальцем или указателем и перетащи её через точки 1 и 2 по порядку, затем в норку. На маршрут даётся от 4,5 до 6 секунд."]
   ];
-  update();
-  text("challenge-title", instructions[state.level][0]);
-  text("challenge-description", "Прочитай правила и нажми «Начать игру», когда будешь готов.");
-  showModal(
-    "КАК ИГРАТЬ · ИГРА " + (state.level + 1),
-    instructions[state.level][0],
-    instructions[state.level][1] + ` Всего 4 попытки и 150 секунд. Для победы нужны 2 успеха. Успех: +${[100, 150, 200][state.level]} очков, промах: −35 (счёт не ниже нуля). Сейчас таймер стоит.`,
-    "Начать игру →",
-    () => {
-      $("transition").classList.add("hidden");
-      document.querySelector(".game-layout").inert = false;
-      state.started = true;
-      startRound();
-      $("finish-level").focus();
-    },
-  );
+  const showInstructions = () => {
+    update();
+    text("challenge-title", instructions[state.level][0]);
+    text("challenge-description", "Прочитай правила и нажми «Начать игру», когда будешь готов.");
+    showModal(
+      (practice ? "ТРЕНИРОВКА" : "НА РЕЙТИНГ") + " · ИГРА " + (state.level + 1),
+      instructions[state.level][0],
+      instructions[state.level][1] + (practice ? " Четыре попытки и 150 секунд на эту игру. Результат не попадёт в рейтинг." : " Пройди игры 1 → 2 → 3. На всё прохождение — 150 секунд, по 4 попытки в каждой игре. Для перехода нужны 2 успеха.") + ` Успех: +${[100, 150, 200][state.level]} очков, промах: −35 (счёт не ниже нуля). Сейчас таймер стоит.`,
+      "Начать игру →",
+      () => {
+        $("transition").classList.add("hidden");
+        document.querySelector(".game-layout").inert = false;
+        state.started = true;
+        startRound();
+        $("finish-level").focus();
+      },
+    );
+  };
+  text("mode-label", practice ? "ТРЕНИРОВКА" : "НА РЕЙТИНГ");
+  text("finish-level", practice ? "Завершить тренировку →" : "Завершить этап →");
+  if (!practice) {
+    document.querySelector(".level-list").setAttribute("aria-label", "Порядок игр");
+    for (let i = 1; i <= 3; i++) {
+      const link = $("level-indicator-" + i);
+      const step = document.createElement("span");
+      step.id = link.id;
+      step.className = "level-step";
+      step.innerHTML = link.innerHTML;
+      link.replaceWith(step);
+    }
+  }
+  showInstructions();
 })();

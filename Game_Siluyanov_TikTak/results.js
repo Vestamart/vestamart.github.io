@@ -6,7 +6,7 @@
   try {
     last = JSON.parse(sessionStorage.getItem("tiktak-last-result") || "null");
     const raw = JSON.parse(localStorage.getItem("tiktak-results") || "[]");
-    results = Array.isArray(raw) ? raw : [];
+    results = Array.isArray(raw) ? raw.filter(item => item.mode === "ranked" || (!item.mode && !item.game)) : [];
   } catch (e) {
     results = [];
   }

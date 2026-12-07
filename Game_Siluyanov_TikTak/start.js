@@ -1,3 +1,17 @@
+const gamePicker = document.getElementById("game-picker");
+const updateMode = () => {
+  const practice = document.querySelector('input[name="mode"]:checked').value === "practice";
+  gamePicker.hidden = !practice;
+  gamePicker.disabled = !practice;
+};
+document.querySelectorAll('input[name="mode"]').forEach((input) => {
+  input.addEventListener("change", updateMode);
+});
+if (new URLSearchParams(location.search).get("mode") === "practice") {
+  document.querySelector('input[name="mode"][value="practice"]').checked = true;
+}
+updateMode();
+
 const startForm = document.getElementById("start-form");
 
 document.getElementById("player").addEventListener("input", (event) => {
