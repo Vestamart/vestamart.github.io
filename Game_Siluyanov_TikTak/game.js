@@ -3,19 +3,19 @@
   const params = new URLSearchParams(location.search);
   const practice = params.get("mode") === "practice";
   const player =
-    sessionStorage.getItem("tiktak-player") ||
-    new URLSearchParams(location.search).get("player");
+    sessionStorage.getItem("tiktak-player") || new URLSearchParams(location.search).get("player");
   if (!player || player.trim().length < 2) {
     location.replace("index.html");
     return;
   }
   sessionStorage.setItem("tiktak-player", player.trim().slice(0, 24));
-  const $ = (id) => document.getElementById(id);
+  const $ = (id) => {
+    return document.getElementById(id);
+  };
   const arena = $("arena");
   const state = {
     player: player.trim().slice(0, 24),
-    level: practice && /^[123]$/.test(params.get("game"))
-      ? Number(params.get("game")) - 1 : 0,
+    level: practice && /^[123]$/.test(params.get("game")) ? Number(params.get("game")) - 1 : 0,
     round: 0,
     score: 0,
     successes: 0,
@@ -34,8 +34,12 @@
     [1.0, 1.05, 1.1, 1.15, 1.2, 1.25],
     [6.0, 5.7, 5.4, 5.1, 4.8, 4.5],
   ];
-  const rand = (a, b) => Math.random() * (b - a) + a;
-  const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  const rand = (a, b) => {
+    return Math.random() * (b - a) + a;
+  };
+  const pick = (arr) => {
+    return arr[Math.floor(Math.random() * arr.length)];
+  };
   const later = (fn, ms) => {
     const id = setTimeout(fn, ms);
     state.timers.push(id);
@@ -49,21 +53,22 @@
   const text = (id, value) => {
     $(id).textContent = value;
   };
-  const format = (seconds) =>
-    `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+  const format = (seconds) => {
+    return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+  };
   const update = () => {
     text("global-time", format(state.seconds));
     text("score", state.score);
     text("level-tag", `ИГРА ${state.level + 1} / 3`);
     text("round-tag", `ВОПРОС ${Math.min(state.round + 1, 4)} / 4`);
     for (let i = 1; i <= 3; i++) {
-      $("level-indicator-" + i).classList.toggle(
-        "active",
-        i === state.level + 1,
-      );
+      $("level-indicator-" + i).classList.toggle("active", i === state.level + 1);
       const indicator = $("level-indicator-" + i);
-      if (i === state.level + 1) indicator.setAttribute("aria-current", "step");
-      else indicator.removeAttribute("aria-current");
+      if (i === state.level + 1) {
+        indicator.setAttribute("aria-current", "step");
+      } else {
+        indicator.removeAttribute("aria-current");
+      }
     }
     $("progress").replaceChildren(
       ...Array.from({ length: 4 }, (_, i) => {
@@ -81,16 +86,15 @@
     el.className = "feedback " + (good ? "good" : "bad");
   };
   const nextValue = () => {
-    const options = pools[state.level].filter(
-      (v) => !state.used[state.level].includes(v),
-    );
+    const options = pools[state.level].filter((v) => !state.used[state.level].includes(v));
     const value = pick(options);
     state.used[state.level].push(value);
     return value;
   };
   // Scale linearly from the maximum at zero deviation to zero at the limit.
-  const performancePoints = (deviation, allowance, maximum) =>
-    Math.round(maximum * Math.max(0, Math.min(1, 1 - Math.abs(deviation) / allowance)));
+  const performancePoints = (deviation, allowance, maximum) => {
+    return Math.round(maximum * Math.max(0, Math.min(1, 1 - Math.abs(deviation) / allowance)));
+  };
   const finishRound = (correct, detail, points = 0) => {
     if (state.locked || !state.running) {
       return;
@@ -126,9 +130,15 @@
     update();
     const value = nextValue();
     state.challenge = value;
-    if (state.level === 0) levelOne(value);
-    if (state.level === 1) levelTwo(value);
-    if (state.level === 2) levelThree(value);
+    if (state.level === 0) {
+      levelOne(value);
+    }
+    if (state.level === 1) {
+      levelTwo(value);
+    }
+    if (state.level === 2) {
+      levelThree(value);
+    }
   };
   const levelOne = (seconds) => {
     text("challenge-title", `Останови время на ${seconds.toFixed(1)} сек.`);
@@ -167,7 +177,11 @@
       const elapsed = (performance.now() - start) / 1000;
       // Compare whole milliseconds so both edges of the tolerance are inclusive.
       const diff = Math.abs(Math.round(elapsed * 1000) - Math.round(seconds * 1000)) / 1000;
-      finishRound(diff <= 0.75, `Отклонение: ${diff.toFixed(3)} сек.`, performancePoints(diff, 0.75, 200));
+      finishRound(
+        diff <= 0.75,
+        `Отклонение: ${diff.toFixed(3)} сек.`,
+        performancePoints(diff, 0.75, 200),
+      );
     });
     later(() => finishRound(false, "Время вышло."), (seconds + 1.8) * 1000);
   };
@@ -217,7 +231,11 @@
           return;
         }
         const reaction = (performance.now() - litAt) / 1000;
-        finishRound(reaction <= limit, `Реакция: ${reaction.toFixed(2)} сек.`, performancePoints(reaction, limit, 250));
+        finishRound(
+          reaction <= limit,
+          `Реакция: ${reaction.toFixed(2)} сек.`,
+          performancePoints(reaction, limit, 250),
+        );
       }),
     );
     later(
@@ -254,10 +272,7 @@
     const width = box.width;
     const height = box.height;
     const left = rand(12, Math.max(13, width * 0.14));
-    const right = rand(
-      Math.max(width * 0.7, width - 150),
-      Math.max(width * 0.71, width - 105),
-    );
+    const right = rand(Math.max(width * 0.7, width - 150), Math.max(width * 0.71, width - 105));
     let mx = left;
     let my = rand(height * 0.54, Math.max(height * 0.55, height - 100));
     const hx = Math.min(width - 90, right);
@@ -312,10 +327,7 @@
     arena.append(timer);
     const start = performance.now();
     const countdown = setInterval(() => {
-      timer.textContent = Math.max(
-        0,
-        limit - (performance.now() - start) / 1000,
-      ).toFixed(1);
+      timer.textContent = Math.max(0, limit - (performance.now() - start) / 1000).toFixed(1);
     }, 50);
     state.timers.push(countdown);
     let dragging = false;
@@ -333,14 +345,8 @@
         return;
       }
       const area = arena.getBoundingClientRect();
-      mx = Math.max(
-        0,
-        Math.min(area.width - 90, e.clientX - area.left - offsetX),
-      );
-      my = Math.max(
-        0,
-        Math.min(area.height - 90, e.clientY - area.top - offsetY),
-      );
+      mx = Math.max(0, Math.min(area.width - 90, e.clientX - area.left - offsetX));
+      my = Math.max(0, Math.min(area.height - 90, e.clientY - area.top - offsetY));
       mouse.style.left = mx + "px";
       mouse.style.top = my + "px";
       if (
@@ -390,7 +396,11 @@
       return;
     }
     endGame(
-      state.successes >= 2 ? (practice ? "Игра пройдена" : "Все игры пройдены") : "Попробуй ещё раз",
+      state.successes >= 2
+        ? practice
+          ? "Игра пройдена"
+          : "Все игры пройдены"
+        : "Попробуй ещё раз",
       `Успешных попыток: ${state.successes} из ${state.round}. Для победы нужно минимум две. ${practice ? "Попробуй ещё раз или выбери другую игру." : "Результат прохождения сохранён в рейтинге."}`,
     );
   };
@@ -417,10 +427,7 @@
         const old = JSON.parse(localStorage.getItem("tiktak-results") || "[]");
         const results = Array.isArray(old) ? old : [];
         results.push(entry);
-        localStorage.setItem(
-          "tiktak-results",
-          JSON.stringify(results.slice(-100)),
-        );
+        localStorage.setItem("tiktak-results", JSON.stringify(results.slice(-100)));
       } catch (e) {
         console.warn("Результат не удалось записать", e);
       }
@@ -482,9 +489,18 @@
   };
   startClock();
   const instructions = [
-    ["Точный момент", "На экране появится целевое время и секундомер. Нажми прыгающую кнопку «СТОП» как можно ближе к цели. Допустимое отклонение — ±0,75 секунды."],
-    ["Световой сигнал", "Дождись, пока одна из трёх ламп загорится. Дважды быстро нажми именно на неё. После вспышки у тебя будет от 1 до 1,25 секунды. Не нажимай заранее."],
-    ["Мышь и норка", "Зажми мышку пальцем или указателем и перетащи её через точки 1 и 2 по порядку, затем в норку. На маршрут даётся от 4,5 до 6 секунд."]
+    [
+      "Точный момент",
+      "На экране появится целевое время и секундомер. Нажми прыгающую кнопку «СТОП» как можно ближе к цели. Допустимое отклонение — ±0,75 секунды.",
+    ],
+    [
+      "Световой сигнал",
+      "Дождись, пока одна из трёх ламп загорится. Дважды быстро нажми именно на неё. После вспышки у тебя будет от 1 до 1,25 секунды. Не нажимай заранее.",
+    ],
+    [
+      "Мышь и норка",
+      "Зажми мышку пальцем или указателем и перетащи её через точки 1 и 2 по порядку, затем в норку. На маршрут даётся от 4,5 до 6 секунд.",
+    ],
   ];
   const showInstructions = () => {
     update();
@@ -493,7 +509,12 @@
     showModal(
       (practice ? "ТРЕНИРОВКА" : "НА РЕЙТИНГ") + " · ИГРА " + (state.level + 1),
       instructions[state.level][0],
-      instructions[state.level][1] + (practice ? " Четыре попытки и 150 секунд на эту игру. Результат не попадёт в рейтинг." : " Пройди игры 1 → 2 → 3. На всё прохождение — 150 секунд, по 4 попытки в каждой игре. Для перехода нужны 2 успеха.") + ` Очки плавно уменьшаются от ${[200, 250, 300][state.level]} до 0: ${state.level === 0 ? "чем меньше модуль отклонения от цели, тем больше очков" : state.level === 1 ? "чем меньше задержка после вспышки, тем больше очков" : "чем быстрее пройден маршрут с момента появления поля, тем больше очков"}.` + " Промах: −35 (счёт не ниже нуля). Сейчас таймер стоит.",
+      instructions[state.level][1] +
+        (practice
+          ? " Четыре попытки и 150 секунд на эту игру. Результат не попадёт в рейтинг."
+          : " Пройди игры 1 → 2 → 3. На всё прохождение — 150 секунд, по 4 попытки в каждой игре. Для перехода нужны 2 успеха.") +
+        ` Очки плавно уменьшаются от ${[200, 250, 300][state.level]} до 0: ${state.level === 0 ? "чем меньше модуль отклонения от цели, тем больше очков" : state.level === 1 ? "чем меньше задержка после вспышки, тем больше очков" : "чем быстрее пройден маршрут с момента появления поля, тем больше очков"}.` +
+        " Промах: −35 (счёт не ниже нуля). Сейчас таймер стоит.",
       "Начать игру →",
       () => {
         $("transition").classList.add("hidden");

@@ -6,7 +6,9 @@
   try {
     last = JSON.parse(sessionStorage.getItem("tiktak-last-result") || "null");
     const raw = JSON.parse(localStorage.getItem("tiktak-results") || "[]");
-    results = Array.isArray(raw) ? raw.filter(item => item.mode === "ranked" || (!item.mode && !item.game)) : [];
+    results = Array.isArray(raw)
+      ? raw.filter((item) => item.mode === "ranked" || (!item.mode && !item.game))
+      : [];
   } catch (e) {
     results = [];
   }
@@ -41,9 +43,7 @@
     const date = document.createElement("span");
     date.className = "date";
     const d = new Date(item.date);
-    date.textContent = Number.isNaN(d.getTime())
-      ? ""
-      : d.toLocaleDateString("ru-RU");
+    date.textContent = Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("ru-RU");
     identity.append(name, date);
     who.append(rank, identity);
     const level = document.createElement("span");

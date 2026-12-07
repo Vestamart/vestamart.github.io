@@ -41,7 +41,7 @@
 }
 
 .movie-caption::before {
-  content: "";
+  content: '';
 }
 
 .movie-stage {
@@ -88,7 +88,7 @@
 }
 
 .flex-movie:hover:not(.is-active) .movie-caption::before {
-  content: "Иду за мечтой";
+  content: 'Иду за мечтой';
 }
 
 .flex-movie:hover:not(.is-active) .dream-star {
@@ -116,7 +116,7 @@
 }
 
 .flex-movie.is-active .movie-caption::before {
-  content: "Мечта рядом!";
+  content: 'Мечта рядом!';
 }
 
 .flex-movie.is-active .artist-one,
@@ -138,43 +138,116 @@
 }
 
 @keyframes walk-one {
-  0%, 32% { opacity: 1; transform: translateX(-9px); }
-  33%, 100% { opacity: 0; }
+  0%,
+  32% {
+    opacity: 1;
+    transform: translateX(-9px);
+  }
+
+  33%,
+  100% {
+    opacity: 0;
+  }
 }
 
 @keyframes walk-two {
-  0%, 32%, 66%, 100% { opacity: 0; }
-  33%, 65% { opacity: 1; transform: translateX(0); }
+  0%,
+  32%,
+  66%,
+  100% {
+    opacity: 0;
+  }
+
+  33%,
+  65% {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 @keyframes walk-three {
-  0%, 65% { opacity: 0; }
-  66%, 99% { opacity: 1; transform: translateX(9px); }
-  100% { opacity: 0; }
+  0%,
+  65% {
+    opacity: 0;
+  }
+
+  66%,
+  99% {
+    opacity: 1;
+    transform: translateX(9px);
+  }
+
+  100% {
+    opacity: 0;
+  }
 }
 
 @keyframes star-path {
-  0%, 100% { transform: translate(0, 0) rotate(0); }
-  25% { transform: translate(-28px, 12px) rotate(120deg); }
-  55% { transform: translate(-12px, 45px) rotate(240deg); }
-  80% { transform: translate(14px, 20px) rotate(320deg); }
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0);
+  }
+
+  25% {
+    transform: translate(-28px, 12px) rotate(120deg);
+  }
+
+  55% {
+    transform: translate(-12px, 45px) rotate(240deg);
+  }
+
+  80% {
+    transform: translate(14px, 20px) rotate(320deg);
+  }
 }
 
 @keyframes brush-path {
-  0% { transform: translate(0, 0) rotate(-28deg); }
-  12% { transform: translate(18px, -13px) rotate(-8deg); }
-  25% { transform: translate(38px, 0) rotate(20deg); }
-  38% { transform: translate(59px, -14px) rotate(-12deg); }
-  50% { transform: translate(81px, -1px) rotate(18deg); }
-  63% { transform: translate(103px, -15px) rotate(-10deg); }
-  76% { transform: translate(126px, 0) rotate(18deg); }
-  88% { transform: translate(145px, -13px) rotate(-8deg); }
-  100% { transform: translate(168px, -2px) rotate(16deg); }
+  0% {
+    transform: translate(0, 0) rotate(-28deg);
+  }
+
+  12% {
+    transform: translate(18px, -13px) rotate(-8deg);
+  }
+
+  25% {
+    transform: translate(38px, 0) rotate(20deg);
+  }
+
+  38% {
+    transform: translate(59px, -14px) rotate(-12deg);
+  }
+
+  50% {
+    transform: translate(81px, -1px) rotate(18deg);
+  }
+
+  63% {
+    transform: translate(103px, -15px) rotate(-10deg);
+  }
+
+  76% {
+    transform: translate(126px, 0) rotate(18deg);
+  }
+
+  88% {
+    transform: translate(145px, -13px) rotate(-8deg);
+  }
+
+  100% {
+    transform: translate(168px, -2px) rotate(16deg);
+  }
 }
 
 @keyframes flex-pulse {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.035); }
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.035);
+  }
 }
 
 @media (max-width: 700px) {
