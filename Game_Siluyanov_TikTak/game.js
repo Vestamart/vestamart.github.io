@@ -88,7 +88,10 @@
     state.used[state.level].push(value);
     return value;
   };
-  const finishRound = (correct, detail) => {
+  // A full bonus rewards perfect timing; using the entire allowance gives no bonus.
+  const performanceBonus = (elapsed, allowance) =>
+    Math.round(100 * Math.max(0, Math.min(1, 1 - elapsed / allowance)));
+  const finishRound = (correct, detail, bonus = 0) => {
     if (state.locked || !state.running) {
       return;
     }
@@ -97,8 +100,8 @@
     const award = [100, 150, 200][state.level];
     if (correct) {
       state.successes++;
-      state.score += award;
-      feedback(`Верно! +${award} очков. ${detail}`, true);
+      state.score += award + bonus;
+      feedback(`Верно! +${award + bonus} очков (база: ${award}, бонус: +${bonus}). ${detail}`, true);
     } else {
       state.score = Math.max(0, state.score - 35);
       feedback(`Промах. −35 очков. ${detail}`, false);
@@ -164,7 +167,7 @@
     target.addEventListener("click", () => {
       const elapsed = (performance.now() - start) / 1000;
       const diff = Math.abs(elapsed - seconds);
-      finishRound(diff <= 0.75, `Отклонение: ${diff.toFixed(2)} сек.`);
+      finishRound(diff <= 0.75, `Отклонение: ${diff.toFixed(2)} сек.`, performanceBonus(diff, 0.75));
     });
     later(() => finishRound(false, "Время вышло."), (seconds + 1.8) * 1000);
   };
@@ -214,7 +217,7 @@
           return;
         }
         const reaction = (performance.now() - litAt) / 1000;
-        finishRound(reaction <= limit, `Реакция: ${reaction.toFixed(2)} сек.`);
+        finishRound(reaction <= limit, `Реакция: ${reaction.toFixed(2)} сек.`, performanceBonus(reaction, limit));
       }),
     );
     later(
@@ -349,7 +352,12 @@
         note.textContent = nextPoint < 2 ? "ТЕПЕРЬ ТОЧКА 2" : "ТЕПЕРЬ В НОРКУ";
       }
       if (nextPoint === 2 && Math.hypot(mx - hx, my - hy) < 62) {
-        finishRound(true, "Мышка прошла весь маршрут!");
+        const elapsed = (performance.now() - start) / 1000;
+        finishRound(
+          elapsed <= limit,
+          `Время маршрута: ${elapsed.toFixed(2)} сек.`,
+          performanceBonus(elapsed, limit),
+        );
       }
     });
     mouse.addEventListener("pointerup", () => {
@@ -402,6 +410,7 @@
       ...(practice ? { game: state.level + 1 } : {}),
       date: new Date().toISOString(),
       reason: title,
+      scoringVersion: 2,
     };
     if (!practice) {
       try {
@@ -417,14 +426,17 @@
       }
       sessionStorage.setItem("tiktak-last-result", JSON.stringify(entry));
     }
+    const canRetry = practice || !entry.completed;
     showModal(
       practice ? "ТРЕНИРОВКА ЗАВЕРШЕНА" : "ИГРА ЗАВЕРШЕНА",
       title,
       description + ` Итог: ${state.score} очков.`,
-      practice ? "Попробовать ещё раз" : "Смотреть рейтинг →",
-      practice ? restartPractice : () => (location.href = "results.html"),
+      canRetry ? "Попробовать ещё раз" : "Смотреть рейтинг →",
+      canRetry ? restartRun : () => (location.href = "results.html"),
     );
-    $("transition-alternative").hidden = !practice;
+    text("transition-alternative", practice ? "Выбрать другую игру →" : "Смотреть рейтинг →");
+    $("transition-alternative").href = practice ? "index.html?mode=practice" : "results.html";
+    $("transition-alternative").hidden = !canRetry;
   };
   $("finish-level").addEventListener("click", () => {
     if (!state.running) {
@@ -446,9 +458,10 @@
       }
     }, 1000);
   };
-  const restartPractice = () => {
+  const restartRun = () => {
     clean();
     Object.assign(state, {
+      level: practice ? state.level : 0,
       round: 0,
       score: 0,
       successes: 0,
@@ -480,7 +493,7 @@
     showModal(
       (practice ? "ТРЕНИРОВКА" : "НА РЕЙТИНГ") + " · ИГРА " + (state.level + 1),
       instructions[state.level][0],
-      instructions[state.level][1] + (practice ? " Четыре попытки и 150 секунд на эту игру. Результат не попадёт в рейтинг." : " Пройди игры 1 → 2 → 3. На всё прохождение — 150 секунд, по 4 попытки в каждой игре. Для перехода нужны 2 успеха.") + ` Успех: +${[100, 150, 200][state.level]} очков, промах: −35 (счёт не ниже нуля). Сейчас таймер стоит.`,
+      instructions[state.level][1] + (practice ? " Четыре попытки и 150 секунд на эту игру. Результат не попадёт в рейтинг." : " Пройди игры 1 → 2 → 3. На всё прохождение — 150 секунд, по 4 попытки в каждой игре. Для перехода нужны 2 успеха.") + ` Успех: +${[100, 150, 200][state.level]} очков и до +100 бонусных за ${state.level === 0 ? "точность попадания во время" : state.level === 1 ? "скорость реакции после сигнала" : "быстрое прохождение маршрута"}. Промах: −35 (счёт не ниже нуля). Сейчас таймер стоит.`,
       "Начать игру →",
       () => {
         $("transition").classList.add("hidden");
