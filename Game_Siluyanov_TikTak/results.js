@@ -17,7 +17,7 @@
       ? "Время тебе<br><em>подвластно.</em>"
       : "Каждая секунда<br><em>на счету.</em>";
     $("result-message").textContent =
-      `${last.name}, ${last.reason.toLowerCase()}. ${last.game ? "Игра «" + ["Точный момент", "Световой сигнал", "Мышь и норка"][last.game - 1] + "»." : "Достигнут уровень " + last.level + "."} Твой счёт: ${last.score} очков.`;
+      `${last.name}, ${last.reason.toLowerCase()}. ${last.game ? "Игра «" + ["Точный момент", "Световой код", "Мышь и норка"][last.game - 1] + "»." : "Достигнут уровень " + last.level + "."} Твой счёт: ${last.score} очков.`;
     $("result-score").textContent = last.score;
   }
   const list = $("ranking-list");

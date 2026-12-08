@@ -428,7 +428,6 @@ footer {
 }
 
 .game-target,
-.lamp,
 .mouse,
 .hole {
   position: absolute;
@@ -453,33 +452,76 @@ footer {
   background: var(--green);
 }
 
-.lamp {
-  z-index: 2;
-  width: 90px;
-  height: 90px;
+.light-code {
+  display: grid;
+  grid-template-rows: 18px minmax(96px, 1fr) auto auto;
+  gap: 14px;
+  height: 100%;
+  padding: 18px 12px;
+  text-align: center;
+}
+
+.light-code-status {
+  margin: 0;
+}
+
+.light-code-timer {
+  position: absolute;
+  top: 14px;
+  right: 12px;
+  color: var(--green-dark);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.code-lamp {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-self: center;
+  width: 86px;
+  height: 86px;
   border: 2px solid var(--line);
   border-radius: 50%;
   background: var(--surface);
   font-size: 42px;
   filter: grayscale(1);
-  transition:
-    left 0.2s,
-    top 0.2s,
-    background 0.15s,
-    filter 0.15s;
+  transform: translateX(-50%);
 }
 
-.lamp.lit {
+.code-lamp.lit {
   border-color: var(--sand);
   background: #f6e5bb;
+  box-shadow: 0 0 0 12px #c8905533;
   filter: none;
-  animation: pulse 0.5s ease-in-out infinite alternate;
 }
 
-@keyframes pulse {
-  to {
-    box-shadow: 0 0 0 20px #c8905533;
-  }
+.light-code-progress,
+.light-code-controls {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.light-code-progress span {
+  display: grid;
+  place-items: center;
+  width: clamp(24px, 8vw, 34px);
+  height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--green-dark);
+  font-weight: 700;
+}
+
+.light-code-progress .entered {
+  border-color: var(--green);
+  background: #dfe9db;
+}
+
+.light-code-controls button:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .arena-sub {
@@ -489,47 +531,54 @@ footer {
   letter-spacing: 0.08em;
 }
 
-.lamp-hint {
-  position: absolute;
-  bottom: 20px;
-  left: 20px;
-}
-
 .mouse,
 .hole {
-  z-index: 2;
-  width: 88px;
-  height: 88px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
-  font-size: 45px;
+  font-size: 21px;
+  transform: translate(-50%, -50%);
+}
+
+.route-track {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
 .mouse {
+  z-index: 2;
   border: 2px solid var(--green-dark);
   background: var(--surface);
   cursor: grab;
 }
 
-.mouse:active {
+.mouse.dragging {
   cursor: grabbing;
 }
 
 .hole {
   border: 2px dashed var(--green);
   background: #dfe9db;
+  pointer-events: none;
 }
 
 .waypoint {
   position: absolute;
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 26px;
+  height: 26px;
   border: 2px solid var(--sand);
   border-radius: 50%;
   background: var(--surface);
   color: var(--green-dark);
   font-weight: 700;
+  font-size: 13px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 
 .waypoint.done {
@@ -537,17 +586,45 @@ footer {
   border-color: var(--green);
 }
 
+.route-gate {
+  position: absolute;
+  width: 12px;
+  border: 1px solid #81392e;
+  border-radius: 4px;
+  background: repeating-linear-gradient(-35deg, #a54d3e 0 5px, #e8c1ae 5px 9px);
+  transform: translate(-50%, -50%);
+  transition: background-color 100ms;
+  pointer-events: none;
+}
+
+.route-gate.open {
+  border: 2px dashed #51765b;
+  background: transparent;
+}
+
 .route-hint {
   position: absolute;
   top: 18px;
-  left: 18px;
+  right: 72px;
+  left: 12px;
+  margin: 0;
+  letter-spacing: 0;
+}
+
+.route-gate-status {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  color: var(--green-dark);
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .route-timer {
   position: absolute;
-  top: 15px;
-  right: 20px;
-  font-size: 42px;
+  top: 12px;
+  right: 12px;
+  font-size: 34px;
 }
 
 .panel-bottom {
@@ -916,17 +993,6 @@ footer {
   .game-target {
     width: 105px;
     height: 105px;
-  }
-
-  .lamp {
-    width: 76px;
-    height: 76px;
-    font-size: 35px;
-  }
-
-  .waypoint {
-    width: 40px;
-    height: 40px;
   }
 
   .panel-bottom {

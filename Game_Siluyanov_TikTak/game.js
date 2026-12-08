@@ -13,6 +13,7 @@
     return document.getElementById(id);
   };
   const arena = $("arena");
+  let disposeRound = null;
   const state = {
     player: player.trim().slice(0, 24),
     level: practice && /^[123]$/.test(params.get("game")) ? Number(params.get("game")) - 1 : 0,
@@ -22,18 +23,14 @@
     seconds: 150,
     running: true,
     started: false,
-    challenge: null,
-    used: [[], [], []],
+    usedTimes: [],
     outcomes: [],
     timers: [],
     tick: null,
     locked: false,
   };
-  const pools = [
-    [2.0, 2.4, 2.8, 3.2, 3.6, 4.0],
-    [1.0, 1.05, 1.1, 1.15, 1.2, 1.25],
-    [6.0, 5.7, 5.4, 5.1, 4.8, 4.5],
-  ];
+  const targetTimes = [2.0, 2.4, 2.8, 3.2, 3.6, 4.0];
+  const routeLimits = [9.0, 8.5, 8.0, 7.5];
   const rand = (a, b) => {
     return Math.random() * (b - a) + a;
   };
@@ -46,6 +43,8 @@
     return id;
   };
   const clean = () => {
+    disposeRound?.();
+    disposeRound = null;
     state.timers.forEach(clearTimeout);
     state.timers = [];
     arena.replaceChildren();
@@ -85,12 +84,6 @@
     el.textContent = message;
     el.className = "feedback " + (good ? "good" : "bad");
   };
-  const nextValue = () => {
-    const options = pools[state.level].filter((v) => !state.used[state.level].includes(v));
-    const value = pick(options);
-    state.used[state.level].push(value);
-    return value;
-  };
   // Scale linearly from the maximum at zero deviation to zero at the limit.
   const performancePoints = (deviation, allowance, maximum) => {
     return Math.round(maximum * Math.max(0, Math.min(1, 1 - Math.abs(deviation) / allowance)));
@@ -128,16 +121,16 @@
     state.locked = false;
     feedback("", true);
     update();
-    const value = nextValue();
-    state.challenge = value;
     if (state.level === 0) {
-      levelOne(value);
+      const seconds = pick(targetTimes.filter((value) => !state.usedTimes.includes(value)));
+      state.usedTimes.push(seconds);
+      levelOne(seconds);
     }
     if (state.level === 1) {
-      levelTwo(value);
+      levelTwo();
     }
     if (state.level === 2) {
-      levelThree(value);
+      levelThree(routeLimits[state.round]);
     }
   };
   const levelOne = (seconds) => {
@@ -185,193 +178,342 @@
     });
     later(() => finishRound(false, "Время вышло."), (seconds + 1.8) * 1000);
   };
-  const levelTwo = (limit) => {
-    text("challenge-title", "Найди загоревшуюся лампу");
+  const levelTwo = () => {
+    const length = 3 + state.round;
+    const shortFlash = 220 + state.round * 35;
+    const longFlash = 780 - state.round * 85;
+    const choices = [
+      { key: "ArrowLeft", symbol: "←", label: "Короткая", duration: shortFlash },
+      { key: "ArrowRight", symbol: "→", label: "Длинная", duration: longFlash },
+    ];
+    const sequence = Math.floor(rand(1, 2 ** length - 1))
+      .toString(2)
+      .padStart(length, "0")
+      .split("")
+      .map((digit) => choices[Number(digit)]);
+    const limit = 6;
+    const flashCount = `${length} ${length < 5 ? "вспышки" : "вспышек"}`;
+    text("challenge-title", "Запомни световой код");
     text(
       "challenge-description",
-      `Три лампы меняют места. После вспышки дважды щёлкни по светящейся за ${limit.toFixed(2)} сек. Ошибка снимает очки.`,
+      `Запомни ${flashCount} по порядку. После сигнала введи код за ${limit} сек.: ← короткая, → длинная.`,
     );
-    const lamps = Array.from({ length: 3 }, (_, i) => {
-      const lamp = document.createElement("button");
-      lamp.type = "button";
-      lamp.className = "lamp";
-      lamp.textContent = "💡";
-      lamp.setAttribute("aria-label", `Лампа ${i + 1}`);
-      arena.append(lamp);
-      return lamp;
+    const panel = document.createElement("div");
+    panel.className = "light-code";
+    const status = document.createElement("p");
+    status.className = "arena-sub light-code-status";
+    status.setAttribute("role", "status");
+    status.textContent = "Смотри на лампу";
+    const timer = document.createElement("span");
+    timer.className = "light-code-timer";
+    timer.hidden = true;
+    const lamp = document.createElement("div");
+    lamp.className = "code-lamp";
+    lamp.textContent = "💡";
+    lamp.style.left = `${rand(36, 64)}%`;
+    lamp.setAttribute("aria-hidden", "true");
+
+    const code = document.createElement("div");
+    code.className = "light-code-progress";
+    code.setAttribute("aria-hidden", "true");
+    const slots = sequence.map(() => {
+      const slot = document.createElement("span");
+      slot.textContent = "·";
+      code.append(slot);
+      return slot;
     });
-    const position = () => {
-      const box = arena.getBoundingClientRect();
-      const width = box.width;
-      const height = box.height;
-      const spots = [0.18, 0.5, 0.82];
-      const shuffled = [...spots].sort(() => Math.random() - 0.5);
-      lamps.forEach((lamp, i) => {
-        lamp.style.left = `${Math.max(4, Math.min(width - 96, width * shuffled[i] - 45))}px`;
-        lamp.style.top = `${Math.max(55, Math.min(height - 115, height * rand(0.35, 0.68) - 45))}px`;
-      });
-    };
-    position();
-    const movement = setInterval(position, 850);
-    state.timers.push(movement);
-    const hint = document.createElement("span");
-    hint.className = "arena-sub lamp-hint";
-    hint.textContent = "ЖДЁМ СИГНАЛ…";
-    arena.append(hint);
-    let litAt = 0;
-    let active = null;
-    lamps.forEach((lamp) =>
-      lamp.addEventListener("dblclick", () => {
-        if (!litAt) {
-          finishRound(false, "Ты нажал до сигнала.");
-          return;
-        }
-        if (lamp !== active) {
-          finishRound(false, "Нужна светящаяся лампа.");
-          return;
-        }
-        const reaction = (performance.now() - litAt) / 1000;
-        finishRound(
-          reaction <= limit,
-          `Реакция: ${reaction.toFixed(2)} сек.`,
-          performancePoints(reaction, limit, 250),
-        );
-      }),
-    );
-    later(
-      () => {
-        if (state.locked) {
-          return;
-        }
-        clearInterval(movement);
-        active = pick(lamps);
-        litAt = performance.now();
-        active.classList.add("lit");
-        hint.textContent = "СЕЙЧАС! ДВОЙНОЙ КЛИК";
-        later(() => finishRound(false, "Лампа погасла."), limit * 1000);
-      },
-      rand(1300, 2500),
-    );
-  };
-  const levelThree = (limit) => {
-    text("challenge-title", "Проведи мышку по маршруту");
-    text(
-      "challenge-description",
-      `Перетащи мышку через точки 1 и 2 по порядку, затем в норку за ${limit.toFixed(1)} сек.`,
-    );
-    const mouse = document.createElement("div");
-    mouse.className = "mouse";
-    mouse.textContent = "🐭";
-    mouse.setAttribute("role", "img");
-    mouse.setAttribute("aria-label", "Мышка, перетащите через точки в норку");
-    const hole = document.createElement("div");
-    hole.className = "hole";
-    hole.textContent = "🕳️";
-    hole.setAttribute("aria-label", "Норка");
-    const box = arena.getBoundingClientRect();
-    const width = box.width;
-    const height = box.height;
-    const left = rand(12, Math.max(13, width * 0.14));
-    const right = rand(Math.max(width * 0.7, width - 150), Math.max(width * 0.71, width - 105));
-    let mx = left;
-    let my = rand(height * 0.54, Math.max(height * 0.55, height - 100));
-    const hx = Math.min(width - 90, right);
-    const hy = rand(105, Math.max(106, height * 0.38));
-    mouse.style.left = mx + "px";
-    mouse.style.top = my + "px";
-    hole.style.left = hx + "px";
-    hole.style.top = hy + "px";
-    arena.append(mouse, hole);
-    const pointPosition = (top, previous) => {
-      const minY = top ? 88 : height * 0.58;
-      const maxY = top ? height * 0.38 : height - 70;
-      let best = null;
-      let bestDistance = -1;
-      for (let attempt = 0; attempt < 40; attempt++) {
-        const x = rand(45, Math.max(46, width - 65));
-        const y = rand(minY, Math.max(minY + 1, maxY));
-        const distance = Math.min(
-          Math.hypot(x - mx, y - my),
-          Math.hypot(x - hx, y - hy),
-          previous ? Math.hypot(x - previous.x, y - previous.y) : Infinity,
-        );
-        if (distance > bestDistance) {
-          best = { x, y };
-          bestDistance = distance;
-        }
-        if (distance >= 95) {
-          return { x, y };
-        }
-      }
-      return best;
-    };
-    const firstTop = Math.random() < 0.5;
-    const positions = [pointPosition(firstTop, null)];
-    positions.push(pointPosition(!firstTop, positions[0]));
-    const points = positions.map(({ x, y }, i) => {
-      const marker = document.createElement("div");
-      marker.className = "waypoint";
-      marker.textContent = i + 1;
-      marker.setAttribute("aria-label", `Контрольная точка ${i + 1}`);
-      marker.style.left = x + "px";
-      marker.style.top = y + "px";
-      arena.append(marker);
-      return { element: marker, x, y };
+    const controls = document.createElement("div");
+    controls.className = "light-code-controls";
+    const buttons = choices.map((choice) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "outline-button";
+      button.textContent = `${choice.symbol} ${choice.label}`;
+      button.disabled = true;
+      button.addEventListener("click", () => submit(choice));
+      controls.append(button);
+      return button;
     });
-    const note = document.createElement("span");
-    note.className = "arena-sub route-hint";
-    note.textContent = "СНАЧАЛА ТОЧКА 1";
-    arena.append(note);
-    const timer = document.createElement("div");
-    timer.className = "countdown route-timer";
-    arena.append(timer);
-    const start = performance.now();
-    const countdown = setInterval(() => {
-      timer.textContent = Math.max(0, limit - (performance.now() - start) / 1000).toFixed(1);
-    }, 50);
-    state.timers.push(countdown);
-    let dragging = false;
-    let offsetX = 0;
-    let offsetY = 0;
-    let nextPoint = 0;
-    mouse.addEventListener("pointerdown", (e) => {
-      dragging = true;
-      offsetX = e.clientX - mouse.getBoundingClientRect().left;
-      offsetY = e.clientY - mouse.getBoundingClientRect().top;
-      mouse.setPointerCapture(e.pointerId);
-    });
-    mouse.addEventListener("pointermove", (e) => {
-      if (!dragging || state.locked) {
+    panel.append(status, timer, lamp, code, controls);
+    arena.append(panel);
+
+    let inputStartedAt = null;
+    let entered = 0;
+    const timeOut = () => finishRound(false, `Время вышло. Введено ${entered} из ${length}.`);
+    const submit = (choice) => {
+      if (inputStartedAt === null || state.locked || !state.running) {
         return;
       }
-      const area = arena.getBoundingClientRect();
-      mx = Math.max(0, Math.min(area.width - 90, e.clientX - area.left - offsetX));
-      my = Math.max(0, Math.min(area.height - 90, e.clientY - area.top - offsetY));
-      mouse.style.left = mx + "px";
-      mouse.style.top = my + "px";
-      if (
-        nextPoint < points.length &&
-        Math.hypot(mx - points[nextPoint].x, my - points[nextPoint].y) < 42
-      ) {
-        points[nextPoint].element.classList.add("done");
-        nextPoint++;
-        note.textContent = nextPoint < 2 ? "ТЕПЕРЬ ТОЧКА 2" : "ТЕПЕРЬ В НОРКУ";
+      const elapsed = (performance.now() - inputStartedAt) / 1000;
+      if (elapsed >= limit) {
+        timeOut();
+        return;
       }
-      if (nextPoint === 2 && Math.hypot(mx - hx, my - hy) < 62) {
-        const elapsed = (performance.now() - start) / 1000;
+      if (choice !== sequence[entered]) {
+        finishRound(false, `В позиции ${entered + 1} нужна ${sequence[entered].label.toLowerCase()} вспышка.`);
+        return;
+      }
+      slots[entered].textContent = choice.symbol;
+      slots[entered].classList.add("entered");
+      entered++;
+      if (entered === length) {
         finishRound(
-          elapsed <= limit,
-          `Время маршрута: ${elapsed.toFixed(2)} сек.`,
-          performancePoints(elapsed, limit, 300),
+          true,
+          `Код введён за ${elapsed.toFixed(2)} сек.`,
+          performancePoints(elapsed, limit, 250),
         );
+      } else {
+        status.textContent = `Введено ${entered} из ${length}`;
       }
+    };
+    const keyboard = new AbortController();
+    disposeRound = () => keyboard.abort();
+    window.addEventListener("keydown", (event) => {
+      const choice = choices.find(({ key }) => key === event.key);
+      if (!choice || event.altKey || event.ctrlKey || event.metaKey) {
+        return;
+      }
+      event.preventDefault();
+      if (!event.repeat) {
+        submit(choice);
+      }
+    }, { signal: keyboard.signal });
+    const startInput = () => {
+      inputStartedAt = performance.now();
+      status.textContent = "Вводи код";
+      timer.hidden = false;
+      timer.textContent = limit.toFixed(1);
+      buttons.forEach((button) => {
+        button.disabled = false;
+      });
+      state.timers.push(setInterval(() => {
+        timer.textContent = Math.max(0, limit - (performance.now() - inputStartedAt) / 1000).toFixed(1);
+      }, 50));
+      later(timeOut, limit * 1000);
+    };
+    let delay = rand(500, 800);
+    for (const flash of sequence) {
+      later(() => lamp.classList.add("lit"), delay);
+      delay += flash.duration;
+      later(() => lamp.classList.remove("lit"), delay);
+      delay += 330;
+    }
+    later(startInput, delay);
+  };
+  const levelThree = (limit) => {
+    text("challenge-title", "Проведи мышку к норке");
+    text(
+      "challenge-description",
+      `Держись дорожки, пройди точки 1 и 2 и дождись открытия ворот. На маршрут — ${limit.toFixed(1)} сек.`,
+    );
+    const width = arena.clientWidth;
+    const height = arena.clientHeight;
+    const halfTrack = 28 - state.round * 2;
+    const inset = 26;
+    const routeX = (fraction) => inset + (width - 2 * inset) * fraction;
+    const gateY = rand(height * 0.51, height * 0.61);
+    const high = rand(height * 0.30, height * 0.38);
+    const low = rand(height * 0.70, height * 0.80);
+    const [firstBend, secondBend] = Math.random() < 0.5 ? [high, low] : [low, high];
+    const nodes = [
+      { x: routeX(0), y: rand(height * 0.48, height * 0.63) },
+      { x: routeX(rand(0.16, 0.22)), y: firstBend },
+      { x: routeX(0.42), y: gateY },
+      { x: routeX(0.58), y: gateY },
+      { x: routeX(rand(0.78, 0.84)), y: secondBend },
+      { x: routeX(1), y: rand(height * 0.48, height * 0.63) },
+    ];
+    const start = nodes[0];
+    const end = nodes[nodes.length - 1];
+    const checkpoints = [nodes[1], nodes[4]];
+    const routeY = (x) => {
+      if (x <= start.x || x >= end.x) {
+        return x <= start.x ? start.y : end.y;
+      }
+      const endIndex = nodes.findIndex((node) => x <= node.x);
+      const right = nodes[endIndex];
+      const left = nodes[endIndex - 1];
+      const t = Math.max(0, Math.min(1, (x - left.x) / (right.x - left.x)));
+      return left.y + (right.y - left.y) * t * t * (3 - 2 * t);
+    };
+
+    const track = document.createElement("canvas");
+    track.className = "route-track";
+    track.setAttribute("aria-hidden", "true");
+    const scale = window.devicePixelRatio || 1;
+    track.width = Math.round(width * scale);
+    track.height = Math.round(height * scale);
+    const paint = track.getContext("2d");
+    paint.scale(scale, scale);
+    paint.beginPath();
+    for (let x = start.x; x <= end.x; x++) {
+      paint.lineTo(x, routeY(x) - halfTrack);
+    }
+    for (let x = end.x; x >= start.x; x--) {
+      paint.lineTo(x, routeY(x) + halfTrack);
+    }
+    paint.closePath();
+    paint.fillStyle = "#e0e9db";
+    paint.fill();
+    paint.strokeStyle = "#73917b";
+    paint.stroke();
+    paint.beginPath();
+    for (let x = start.x; x <= end.x; x++) {
+      paint.lineTo(x, routeY(x));
+    }
+    paint.setLineDash([3, 5]);
+    paint.strokeStyle = "#8ca394";
+    paint.stroke();
+    arena.append(track);
+
+    const place = (element, { x, y }) => {
+      element.style.left = `${(100 * x) / width}%`;
+      element.style.top = `${(100 * y) / height}%`;
+    };
+    const routeElement = (className, label, position) => {
+      const element = document.createElement("div");
+      element.className = className;
+      element.textContent = label;
+      place(element, position);
+      arena.append(element);
+      return element;
+    };
+    const mouse = routeElement("mouse", "🐭", start);
+    mouse.setAttribute("role", "img");
+    mouse.setAttribute("aria-label", "Мышка");
+    const hole = routeElement("hole", "🕳️", end);
+    hole.setAttribute("role", "img");
+    hole.setAttribute("aria-label", "Норка");
+    const markers = checkpoints.map((point, index) =>
+      routeElement("waypoint", String(index + 1), point),
+    );
+    const gateX = routeX(rand(0.47, 0.53));
+    const gate = routeElement("route-gate", "", { x: gateX, y: gateY });
+    gate.style.height = `${(200 * halfTrack) / height}%`;
+    gate.setAttribute("aria-hidden", "true");
+    const note = document.createElement("p");
+    note.className = "arena-sub route-hint";
+    const gateStatus = document.createElement("span");
+    gateStatus.className = "route-gate-status";
+    const timer = document.createElement("div");
+    timer.className = "countdown route-timer";
+    arena.append(note, gateStatus, timer);
+
+    const startedAt = performance.now();
+    const gatePeriod = 1800;
+    const openTime = 1100 - state.round * 120;
+    const gateIsOpen = (elapsed) => elapsed % gatePeriod >= gatePeriod - openTime;
+    const updateClock = () => {
+      const elapsed = performance.now() - startedAt;
+      const open = gateIsOpen(elapsed);
+      gate.classList.toggle("open", open);
+      gateStatus.textContent = open ? "Ворота открыты" : "Ворота закрыты";
+      timer.textContent = Math.max(0, limit - elapsed / 1000).toFixed(1);
+    };
+    updateClock();
+    state.timers.push(setInterval(updateClock, 35));
+
+    const hitPenalty = 25;
+    let hits = 0;
+    let nextPoint = 0;
+    let position = start;
+    let pointerId = null;
+    let offsetX = 0;
+    let offsetY = 0;
+    const updateNote = (message = "") => {
+      const target = nextPoint < checkpoints.length ? `Цель: точка ${nextPoint + 1}` : "Цель: норка";
+      note.textContent = message || `${target} · Ошибки: ${hits}`;
+    };
+    updateNote();
+    const pointerPosition = (event) => {
+      const area = arena.getBoundingClientRect();
+      return {
+        x: ((event.clientX - area.left - arena.clientLeft) * width) / arena.clientWidth,
+        y: ((event.clientY - area.top - arena.clientTop) * height) / arena.clientHeight,
+      };
+    };
+    const stopDrag = () => {
+      const activePointer = pointerId;
+      pointerId = null;
+      mouse.classList.remove("dragging");
+      if (activePointer !== null && arena.hasPointerCapture(activePointer)) {
+        arena.releasePointerCapture(activePointer);
+      }
+    };
+    const dragEvents = new AbortController();
+    disposeRound = () => {
+      dragEvents.abort();
+      stopDrag();
+    };
+    const collide = (message) => {
+      hits++;
+      position = checkpoints[nextPoint - 1] || start;
+      place(mouse, position);
+      updateNote(`${message} Захвати мышку снова.`);
+      stopDrag();
+    };
+    mouse.addEventListener("pointerdown", (event) => {
+      if (pointerId !== null || event.button !== 0 || state.locked) {
+        return;
+      }
+      event.preventDefault();
+      const pointer = pointerPosition(event);
+      offsetX = pointer.x - position.x;
+      offsetY = pointer.y - position.y;
+      pointerId = event.pointerId;
+      arena.setPointerCapture(pointerId);
+      mouse.classList.add("dragging");
+      updateNote();
     });
-    mouse.addEventListener("pointerup", () => {
-      dragging = false;
-    });
-    mouse.addEventListener("pointercancel", () => {
-      dragging = false;
-    });
+    arena.addEventListener("pointermove", (event) => {
+      if (event.pointerId !== pointerId || state.locked) {
+        return;
+      }
+      const elapsed = performance.now() - startedAt;
+      if (elapsed >= limit * 1000) {
+        finishRound(false, "Мышка не успела.");
+        return;
+      }
+      const pointer = pointerPosition(event);
+      const destination = { x: pointer.x - offsetX, y: pointer.y - offsetY };
+      const origin = position;
+      const dx = destination.x - origin.x;
+      const dy = destination.y - origin.y;
+      // Check the full movement so a fast drag cannot jump across a bend or the gate.
+      const steps = Math.ceil(Math.hypot(dx, dy) / 3);
+      for (let step = 1; step <= steps; step++) {
+        const x = origin.x + (dx * step) / steps;
+        const y = origin.y + (dy * step) / steps;
+        if (x < start.x - 10 || x > end.x + 10 || Math.abs(y - routeY(x)) > halfTrack) {
+          collide("Мышка сошла с дорожки.");
+          return;
+        }
+        if (position.x < gateX && x >= gateX && !gateIsOpen(elapsed)) {
+          collide("Ворота закрыты.");
+          return;
+        }
+        position = { x, y };
+        if (nextPoint < checkpoints.length && x >= checkpoints[nextPoint].x) {
+          markers[nextPoint].classList.add("done");
+          nextPoint++;
+          updateNote();
+        }
+        if (nextPoint === checkpoints.length && Math.hypot(x - end.x, y - end.y) <= 17) {
+          const seconds = elapsed / 1000;
+          const points = Math.max(0, performancePoints(seconds, limit, 300) - hitPenalty * hits);
+          finishRound(true, `Время: ${seconds.toFixed(2)} сек. Ошибки: ${hits}.`, points);
+          return;
+        }
+      }
+      place(mouse, position);
+    }, { signal: dragEvents.signal });
+    for (const eventName of ["pointerup", "pointercancel", "lostpointercapture"]) {
+      arena.addEventListener(eventName, (event) => {
+        if (event.pointerId === pointerId) {
+          stopDrag();
+        }
+      }, { signal: dragEvents.signal });
+    }
     later(() => finishRound(false, "Мышка не успела."), limit * 1000);
   };
   const showModal = (eyebrow, title, description, button, action) => {
@@ -420,7 +562,7 @@
       ...(practice ? { game: state.level + 1 } : {}),
       date: new Date().toISOString(),
       reason: title,
-      scoringVersion: 3,
+      scoringVersion: 4,
     };
     if (!practice) {
       try {
@@ -475,8 +617,7 @@
       seconds: 150,
       running: true,
       started: true,
-      challenge: null,
-      used: [[], [], []],
+      usedTimes: [],
       outcomes: [],
       locked: false,
     });
@@ -494,12 +635,12 @@
       "На экране появится целевое время и секундомер. Нажми прыгающую кнопку «СТОП» как можно ближе к цели. Допустимое отклонение — ±0,75 секунды.",
     ],
     [
-      "Световой сигнал",
-      "Дождись, пока одна из трёх ламп загорится. Дважды быстро нажми именно на неё. После вспышки у тебя будет от 1 до 1,25 секунды. Не нажимай заранее.",
+      "Световой код",
+      "Запомни серию вспышек одной лампы. Когда появится надпись «Вводи код», нажимай ← для короткой вспышки и → для длинной. На телефоне используй кнопки на экране. На ввод кода даётся 6 секунд. С каждой попыткой вспышек больше, а разница в их длительности меньше.",
     ],
     [
       "Мышь и норка",
-      "Зажми мышку пальцем или указателем и перетащи её через точки 1 и 2 по порядку, затем в норку. На маршрут даётся от 4,5 до 6 секунд.",
+      "Веди мышку по дорожке через точки 1 и 2. У закрытых ворот подожди открытия. Если заденешь ворота или сойдёшь с дорожки, мышка вернётся к последней точке. Захвати её снова. Каждая ошибка вычитает 25 очков из награды за финиш. На маршрут даётся от 7,5 до 9 секунд.",
     ],
   ];
   const showInstructions = () => {
@@ -513,7 +654,7 @@
         (practice
           ? " Четыре попытки и 150 секунд на эту игру. Результат не попадёт в рейтинг."
           : " Пройди игры 1 → 2 → 3. На всё прохождение — 150 секунд, по 4 попытки в каждой игре. Для перехода нужны 2 успеха.") +
-        ` Очки плавно уменьшаются от ${[200, 250, 300][state.level]} до 0: ${state.level === 0 ? "чем меньше модуль отклонения от цели, тем больше очков" : state.level === 1 ? "чем меньше задержка после вспышки, тем больше очков" : "чем быстрее пройден маршрут с момента появления поля, тем больше очков"}.` +
+        ` Очки плавно уменьшаются от ${[200, 250, 300][state.level]} до 0: ${state.level === 0 ? "чем меньше модуль отклонения от цели, тем больше очков" : state.level === 1 ? "чем быстрее правильно введён весь код, тем больше очков" : "чем быстрее пройден маршрут с момента появления поля, тем больше очков"}.` +
         " Промах: −35 (счёт не ниже нуля). Сейчас таймер стоит.",
       "Начать игру →",
       () => {
