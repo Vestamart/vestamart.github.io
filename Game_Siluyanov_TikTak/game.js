@@ -2,6 +2,43 @@
   "use strict";
   const params = new URLSearchParams(location.search);
   const practice = params.get("mode") === "practice";
+  const difficulty = readDifficulty(params.get("difficulty"));
+  const difficultyLabel = difficultyLabels[difficulty];
+  const rules = {
+    easy: {
+      tolerance: 1,
+      movement: 1400,
+      codeLength: 2,
+      codeTime: 8,
+      routeTime: 11.5,
+      halfTrack: 34,
+      gateTime: 1350,
+      points: [160, 200, 240],
+    },
+    medium: {
+      tolerance: 0.75,
+      movement: 1100,
+      codeLength: 3,
+      codeTime: 6,
+      routeTime: 9,
+      halfTrack: 28,
+      gateTime: 1100,
+      points: [200, 250, 300],
+    },
+    hard: {
+      tolerance: 0.5,
+      movement: 750,
+      codeLength: 4,
+      codeTime: 5,
+      routeTime: 8,
+      halfTrack: 24,
+      gateTime: 950,
+      points: [240, 300, 360],
+    },
+  }[difficulty];
+  const toleranceLabel = rules.tolerance.toLocaleString("ru-RU");
+  const homeUrl = `index.html?difficulty=${difficulty}`;
+  const ratingUrl = `results.html?difficulty=${difficulty}`;
   const player =
     sessionStorage.getItem("tiktak-player") || new URLSearchParams(location.search).get("player");
   if (!player || player.trim().length < 2) {
@@ -30,7 +67,6 @@
     locked: false,
   };
   const targetTimes = [2.0, 2.4, 2.8, 3.2, 3.6, 4.0];
-  const routeLimits = [9.0, 8.5, 8.0, 7.5];
   const rand = (a, b) => {
     return Math.random() * (b - a) + a;
   };
@@ -58,7 +94,7 @@
   const update = () => {
     text("global-time", format(state.seconds));
     text("score", state.score);
-    text("level-tag", `ИГРА ${state.level + 1} / 3`);
+    text("level-tag", `ИГРА ${state.level + 1} / 3 · ${difficultyLabel}`);
     text("round-tag", `ВОПРОС ${Math.min(state.round + 1, 4)} / 4`);
     for (let i = 1; i <= 3; i++) {
       $("level-indicator-" + i).classList.toggle("active", i === state.level + 1);
@@ -130,14 +166,14 @@
       levelTwo();
     }
     if (state.level === 2) {
-      levelThree(routeLimits[state.round]);
+      levelThree(rules.routeTime - state.round * 0.5);
     }
   };
   const levelOne = (seconds) => {
     text("challenge-title", `Останови время на ${seconds.toFixed(1)} сек.`);
     text(
       "challenge-description",
-      "Кнопка прыгает по полю. Нажми «СТОП» в нужную секунду. Допуск ±0,75 сек.",
+      `Кнопка прыгает по полю. Нажми «СТОП» в нужную секунду. Допуск ±${toleranceLabel} сек.`,
     );
     const display = document.createElement("div");
     display.className = "countdown easy-clock";
@@ -155,7 +191,7 @@
       target.style.top = `${rand(Math.min(165, box.height - 125), Math.max(166, box.height - 125))}px`;
     };
     moveTarget();
-    const movement = setInterval(moveTarget, 1100);
+    const movement = setInterval(moveTarget, rules.movement);
     state.timers.push(movement);
     const start = performance.now();
     const clock = setInterval(() => {
@@ -171,27 +207,25 @@
       // Compare whole milliseconds so both edges of the tolerance are inclusive.
       const diff = Math.abs(Math.round(elapsed * 1000) - Math.round(seconds * 1000)) / 1000;
       finishRound(
-        diff <= 0.75,
+        diff <= rules.tolerance,
         `Отклонение: ${diff.toFixed(3)} сек.`,
-        performancePoints(diff, 0.75, 200),
+        performancePoints(diff, rules.tolerance, rules.points[0]),
       );
     });
     later(() => finishRound(false, "Время вышло."), (seconds + 1.8) * 1000);
   };
   const levelTwo = () => {
-    const length = 3 + state.round;
-    const shortFlash = 220 + state.round * 35;
-    const longFlash = 780 - state.round * 85;
+    const length = rules.codeLength + state.round;
     const choices = [
-      { key: "ArrowLeft", symbol: "←", label: "Короткая", duration: shortFlash },
-      { key: "ArrowRight", symbol: "→", label: "Длинная", duration: longFlash },
+      { key: "ArrowLeft", symbol: "←", label: "Короткая", duration: 250 },
+      { key: "ArrowRight", symbol: "→", label: "Длинная", duration: 900 },
     ];
     const sequence = Math.floor(rand(1, 2 ** length - 1))
       .toString(2)
       .padStart(length, "0")
       .split("")
       .map((digit) => choices[Number(digit)]);
-    const limit = 6;
+    const limit = rules.codeTime;
     const flashCount = `${length} ${length < 5 ? "вспышки" : "вспышек"}`;
     text("challenge-title", "Запомни световой код");
     text(
@@ -210,7 +244,6 @@
     const lamp = document.createElement("div");
     lamp.className = "code-lamp";
     lamp.textContent = "💡";
-    lamp.style.left = `${rand(36, 64)}%`;
     lamp.setAttribute("aria-hidden", "true");
 
     const code = document.createElement("div");
@@ -260,7 +293,7 @@
         finishRound(
           true,
           `Код введён за ${elapsed.toFixed(2)} сек.`,
-          performancePoints(elapsed, limit, 250),
+          performancePoints(elapsed, limit, rules.points[1]),
         );
       } else {
         status.textContent = `Введено ${entered} из ${length}`;
@@ -308,7 +341,7 @@
     );
     const width = arena.clientWidth;
     const height = arena.clientHeight;
-    const halfTrack = 28 - state.round * 2;
+    const halfTrack = rules.halfTrack - state.round * 2;
     const inset = 26;
     const routeX = (fraction) => inset + (width - 2 * inset) * fraction;
     const gateY = rand(height * 0.51, height * 0.61);
@@ -401,7 +434,7 @@
 
     const startedAt = performance.now();
     const gatePeriod = 1800;
-    const openTime = 1100 - state.round * 120;
+    const openTime = rules.gateTime - state.round * 120;
     const gateIsOpen = (elapsed) => elapsed % gatePeriod >= gatePeriod - openTime;
     const updateClock = () => {
       const elapsed = performance.now() - startedAt;
@@ -500,7 +533,7 @@
         }
         if (nextPoint === checkpoints.length && Math.hypot(x - end.x, y - end.y) <= 17) {
           const seconds = elapsed / 1000;
-          const points = Math.max(0, performancePoints(seconds, limit, 300) - hitPenalty * hits);
+          const points = Math.max(0, performancePoints(seconds, limit, rules.points[2]) - hitPenalty * hits);
           finishRound(true, `Время: ${seconds.toFixed(2)} сек. Ошибки: ${hits}.`, points);
           return;
         }
@@ -559,10 +592,11 @@
       level: state.level + 1,
       completed: title === "Игра пройдена" || title === "Все игры пройдены",
       mode: practice ? "practice" : "ranked",
+      difficulty,
       ...(practice ? { game: state.level + 1 } : {}),
       date: new Date().toISOString(),
       reason: title,
-      scoringVersion: 4,
+      scoringVersion: 5,
     };
     if (!practice) {
       try {
@@ -581,10 +615,10 @@
       title,
       description + ` Итог: ${state.score} очков.`,
       canRetry ? "Попробовать ещё раз" : "Смотреть рейтинг →",
-      canRetry ? restartRun : () => (location.href = "results.html"),
+      canRetry ? restartRun : () => (location.href = ratingUrl),
     );
     text("transition-alternative", practice ? "Выбрать другую игру →" : "Смотреть рейтинг →");
-    $("transition-alternative").href = practice ? "index.html?mode=practice" : "results.html";
+    $("transition-alternative").href = practice ? `${homeUrl}&mode=practice` : ratingUrl;
     $("transition-alternative").hidden = !canRetry;
   };
   $("finish-level").addEventListener("click", () => {
@@ -632,15 +666,15 @@
   const instructions = [
     [
       "Точный момент",
-      "На экране появится целевое время и секундомер. Нажми прыгающую кнопку «СТОП» как можно ближе к цели. Допустимое отклонение — ±0,75 секунды.",
+      `На экране появится целевое время и секундомер. Нажми прыгающую кнопку «СТОП» как можно ближе к цели. Допустимое отклонение — ±${toleranceLabel} сек.`,
     ],
     [
       "Световой код",
-      "Запомни серию вспышек одной лампы. Когда появится надпись «Вводи код», нажимай ← для короткой вспышки и → для длинной. На телефоне используй кнопки на экране. На ввод кода даётся 6 секунд. С каждой попыткой вспышек больше, а разница в их длительности меньше.",
+      `Запомни серию вспышек одной лампы. Когда появится надпись «Вводи код», нажимай ← для короткой вспышки и → для длинной. На телефоне используй кнопки на экране. На ввод кода даётся ${rules.codeTime} сек. С каждой попыткой вспышек больше.`,
     ],
     [
       "Мышь и норка",
-      "Веди мышку по дорожке через точки 1 и 2. У закрытых ворот подожди открытия. Если заденешь ворота или сойдёшь с дорожки, мышка вернётся к последней точке. Захвати её снова. Каждая ошибка вычитает 25 очков из награды за финиш. На маршрут даётся от 7,5 до 9 секунд.",
+      "Веди мышку по дорожке через точки 1 и 2. У закрытых ворот подожди открытия. Если заденешь ворота или сойдёшь с дорожки, мышка вернётся к последней точке. Захвати её снова. Каждая ошибка вычитает 25 очков из награды за финиш. Лимит маршрута сокращается с каждой попыткой.",
     ],
   ];
   const showInstructions = () => {
@@ -648,13 +682,13 @@
     text("challenge-title", instructions[state.level][0]);
     text("challenge-description", "Прочитай правила и нажми «Начать игру», когда будешь готов.");
     showModal(
-      (practice ? "ТРЕНИРОВКА" : "НА РЕЙТИНГ") + " · ИГРА " + (state.level + 1),
+      `${practice ? "ТРЕНИРОВКА" : "НА РЕЙТИНГ"} · ${difficultyLabel}`,
       instructions[state.level][0],
       instructions[state.level][1] +
         (practice
           ? " Четыре попытки и 150 секунд на эту игру. Результат не попадёт в рейтинг."
           : " Пройди игры 1 → 2 → 3. На всё прохождение — 150 секунд, по 4 попытки в каждой игре. Для перехода нужны 2 успеха.") +
-        ` Очки плавно уменьшаются от ${[200, 250, 300][state.level]} до 0: ${state.level === 0 ? "чем меньше модуль отклонения от цели, тем больше очков" : state.level === 1 ? "чем быстрее правильно введён весь код, тем больше очков" : "чем быстрее пройден маршрут с момента появления поля, тем больше очков"}.` +
+        ` Очки плавно уменьшаются от ${rules.points[state.level]} до 0: ${state.level === 0 ? "чем меньше модуль отклонения от цели, тем больше очков" : state.level === 1 ? "чем быстрее правильно введён весь код, тем больше очков" : "чем быстрее пройден маршрут с момента появления поля, тем больше очков"}.` +
         " Промах: −35 (счёт не ниже нуля). Сейчас таймер стоит.",
       "Начать игру →",
       () => {
@@ -668,6 +702,14 @@
   };
   text("mode-label", practice ? "ТРЕНИРОВКА" : "НА РЕЙТИНГ");
   text("finish-level", practice ? "Завершить тренировку →" : "Завершить этап →");
+  document.querySelectorAll('a[href="index.html"]').forEach((link) => {
+    link.href = homeUrl;
+  });
+  if (practice) {
+    document.querySelectorAll(".level-list a").forEach((link) => {
+      link.href += `&difficulty=${difficulty}`;
+    });
+  }
   if (!practice) {
     document.querySelector(".level-list").setAttribute("aria-label", "Порядок игр");
     for (let i = 1; i <= 3; i++) {

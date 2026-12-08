@@ -203,6 +203,24 @@ h2 {
   font-weight: 700;
 }
 
+.difficulty-select {
+  width: 100%;
+  margin: 0 0 20px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.ranking-filter {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
 .input-row {
   display: flex;
   align-items: stretch;
@@ -377,6 +395,7 @@ footer {
 }
 
 .panel-top {
+  flex-wrap: wrap;
   color: var(--muted);
   font-size: 12px;
   font-weight: 700;
@@ -475,10 +494,9 @@ footer {
 }
 
 .code-lamp {
-  position: relative;
   display: grid;
   place-items: center;
-  align-self: center;
+  place-self: center;
   width: 86px;
   height: 86px;
   border: 2px solid var(--line);
@@ -486,7 +504,6 @@ footer {
   background: var(--surface);
   font-size: 42px;
   filter: grayscale(1);
-  transform: translateX(-50%);
 }
 
 .code-lamp.lit {

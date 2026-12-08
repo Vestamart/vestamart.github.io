@@ -12,24 +12,29 @@
   } catch (e) {
     results = [];
   }
+  const group = (difficulty) => Object.hasOwn(difficultyLabels, difficulty) ? difficulty : "legacy";
+  const lastGroup = last && group(last.difficulty);
   if (last) {
     $("result-title").innerHTML = last.completed
       ? "Время тебе<br><em>подвластно.</em>"
       : "Каждая секунда<br><em>на счету.</em>";
+    const difficultyText = lastGroup === "legacy" ? "" : ` Сложность — «${difficultyLabels[lastGroup]}».`;
+    const games = ["Точный момент", "Световой код", "Мышь и норка"];
+    const stage = last.game ? `Игра «${games[last.game - 1]}».` : `Достигнут уровень ${last.level}.`;
     $("result-message").textContent =
-      `${last.name}, ${last.reason.toLowerCase()}. ${last.game ? "Игра «" + ["Точный момент", "Световой код", "Мышь и норка"][last.game - 1] + "»." : "Достигнут уровень " + last.level + "."} Твой счёт: ${last.score} очков.`;
+      `${last.name}, ${last.reason.toLowerCase()}. ${stage}${difficultyText} Твой счёт: ${last.score} очков.`;
     $("result-score").textContent = last.score;
   }
   const list = $("ranking-list");
-  if (!results.length) {
-    const empty = document.createElement("p");
-    empty.className = "empty";
-    empty.textContent = "Пока нет результатов. Сыграй первым!";
-    list.append(empty);
-    return;
+  const filter = $("ranking-difficulty");
+  addDifficultyOptions(filter);
+  if (lastGroup === "legacy" || results.some((item) => group(item.difficulty) === "legacy")) {
+    filter.add(new Option("Прежние результаты", "legacy"));
   }
+  const requested = new URLSearchParams(location.search).get("difficulty");
+  filter.value = requested === null ? lastGroup || "medium" : readDifficulty(requested);
   results.sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0));
-  results.slice(0, 20).forEach((item, index) => {
+  const renderRow = (item, index) => {
     const row = document.createElement("div");
     row.className = "ranking-row";
     const who = document.createElement("div");
@@ -51,6 +56,22 @@
     const score = document.createElement("strong");
     score.textContent = String(item.score || 0);
     row.append(who, level, score);
-    list.append(row);
-  });
+    return row;
+  };
+  const showRanking = () => {
+    const entries = results.filter((item) => group(item.difficulty) === filter.value).slice(0, 20);
+    document.querySelectorAll('a[href^="index.html"]').forEach((link) => {
+      link.href = `index.html?difficulty=${readDifficulty(filter.value)}`;
+    });
+    if (entries.length) {
+      list.replaceChildren(...entries.map(renderRow));
+    } else {
+      const empty = document.createElement("p");
+      empty.className = "empty";
+      empty.textContent = "Здесь пока нет результатов.";
+      list.replaceChildren(empty);
+    }
+  };
+  filter.addEventListener("change", showRanking);
+  showRanking();
 })();

@@ -1,4 +1,8 @@
 const gamePicker = document.getElementById("game-picker");
+const startParams = new URLSearchParams(location.search);
+const difficultyPicker = document.getElementById("difficulty");
+addDifficultyOptions(difficultyPicker);
+difficultyPicker.value = readDifficulty(startParams.get("difficulty"));
 const updateMode = () => {
   const practice = document.querySelector('input[name="mode"]:checked').value === "practice";
   gamePicker.hidden = !practice;
@@ -7,7 +11,7 @@ const updateMode = () => {
 document.querySelectorAll('input[name="mode"]').forEach((input) => {
   input.addEventListener("change", updateMode);
 });
-if (new URLSearchParams(location.search).get("mode") === "practice") {
+if (startParams.get("mode") === "practice") {
   document.querySelector('input[name="mode"][value="practice"]').checked = true;
 }
 updateMode();
