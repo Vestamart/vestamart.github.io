@@ -50,6 +50,7 @@
     return document.getElementById(id);
   };
   const arena = $("arena");
+  const narrowTouchScreen = matchMedia("(pointer: coarse) and (max-width: 700px)");
   let disposeRound = null;
   const state = {
     player: player.trim().slice(0, 24),
@@ -334,19 +335,25 @@
     later(startInput, delay);
   };
   const levelThree = (limit) => {
+    const touchRoute = narrowTouchScreen.matches;
     text("challenge-title", "Проведи мышку к норке");
     text(
       "challenge-description",
-      `Держись дорожки, пройди точки 1 и 2 и дождись открытия ворот. На маршрут — ${limit.toFixed(1)} сек.`,
+      touchRoute
+        ? `Возьми мышку за кружок и веди вверх через две точки. У ворот дождись открытия. На маршрут — ${limit.toFixed(1)} сек.`
+        : `Держись дорожки, пройди точки 1 и 2 и дождись открытия ворот. На маршрут — ${limit.toFixed(1)} сек.`,
     );
-    const width = arena.clientWidth;
-    const height = arena.clientHeight;
-    const halfTrack = rules.halfTrack - state.round * 2;
-    const inset = 26;
+    const fieldWidth = arena.clientWidth;
+    const fieldHeight = arena.clientHeight;
+    // In portrait, the route's forward axis points up the screen.
+    const width = touchRoute ? fieldHeight : fieldWidth;
+    const height = touchRoute ? fieldWidth : fieldHeight;
+    const halfTrack = rules.halfTrack - state.round * 2 + (touchRoute ? 10 : 0);
+    const inset = touchRoute ? 64 : 26;
     const routeX = (fraction) => inset + (width - 2 * inset) * fraction;
     const gateY = rand(height * 0.51, height * 0.61);
-    const high = rand(height * 0.30, height * 0.38);
-    const low = rand(height * 0.70, height * 0.80);
+    const high = rand(height * (touchRoute ? 0.36 : 0.30), height * (touchRoute ? 0.43 : 0.38));
+    const low = rand(height * (touchRoute ? 0.65 : 0.70), height * (touchRoute ? 0.72 : 0.80));
     const [firstBend, secondBend] = Math.random() < 0.5 ? [high, low] : [low, high];
     const nodes = [
       { x: routeX(0), y: rand(height * 0.48, height * 0.63) },
@@ -374,10 +381,14 @@
     track.className = "route-track";
     track.setAttribute("aria-hidden", "true");
     const scale = window.devicePixelRatio || 1;
-    track.width = Math.round(width * scale);
-    track.height = Math.round(height * scale);
+    track.width = Math.round(fieldWidth * scale);
+    track.height = Math.round(fieldHeight * scale);
     const paint = track.getContext("2d");
     paint.scale(scale, scale);
+    if (touchRoute) {
+      paint.translate(0, fieldHeight);
+      paint.rotate(-Math.PI / 2);
+    }
     paint.beginPath();
     for (let x = start.x; x <= end.x; x++) {
       paint.lineTo(x, routeY(x) - halfTrack);
@@ -400,8 +411,8 @@
     arena.append(track);
 
     const place = (element, { x, y }) => {
-      element.style.left = `${(100 * x) / width}%`;
-      element.style.top = `${(100 * y) / height}%`;
+      element.style.left = `${touchRoute ? (100 * y) / height : (100 * x) / width}%`;
+      element.style.top = `${touchRoute ? 100 - (100 * x) / width : (100 * y) / height}%`;
     };
     const routeElement = (className, label, position) => {
       const element = document.createElement("div");
@@ -414,6 +425,11 @@
     const mouse = routeElement("mouse", "🐭", start);
     mouse.setAttribute("role", "img");
     mouse.setAttribute("aria-label", "Мышка");
+    const gripOffset = 38;
+    const grip = touchRoute
+      ? routeElement("route-grip", "⠿", { x: start.x - gripOffset, y: start.y })
+      : null;
+    grip?.setAttribute("aria-label", "Возьми мышку за кружок");
     const hole = routeElement("hole", "🕳️", end);
     hole.setAttribute("role", "img");
     hole.setAttribute("aria-label", "Норка");
@@ -422,7 +438,8 @@
     );
     const gateX = routeX(rand(0.47, 0.53));
     const gate = routeElement("route-gate", "", { x: gateX, y: gateY });
-    gate.style.height = `${(200 * halfTrack) / height}%`;
+    gate.classList.toggle("horizontal", touchRoute);
+    gate.style[touchRoute ? "width" : "height"] = `${(200 * halfTrack) / height}%`;
     gate.setAttribute("aria-hidden", "true");
     const note = document.createElement("p");
     note.className = "arena-sub route-hint";
@@ -431,20 +448,30 @@
     const timer = document.createElement("div");
     timer.className = "countdown route-timer";
     arena.append(note, gateStatus, timer);
+    if (touchRoute) {
+      arena.scrollIntoView({ block: "center", behavior: "instant" });
+    }
 
-    const startedAt = performance.now();
+    let startedAt = null;
     const gatePeriod = 1800;
-    const openTime = rules.gateTime - state.round * 120;
+    const openTime = rules.gateTime - state.round * 120 + (touchRoute ? 240 : 0);
     const gateIsOpen = (elapsed) => elapsed % gatePeriod >= gatePeriod - openTime;
     const updateClock = () => {
-      const elapsed = performance.now() - startedAt;
+      const elapsed = startedAt === null ? 0 : performance.now() - startedAt;
       const open = gateIsOpen(elapsed);
       gate.classList.toggle("open", open);
       gateStatus.textContent = open ? "Ворота открыты" : "Ворота закрыты";
       timer.textContent = Math.max(0, limit - elapsed / 1000).toFixed(1);
     };
     updateClock();
-    state.timers.push(setInterval(updateClock, 35));
+    const startRoute = () => {
+      startedAt = performance.now();
+      state.timers.push(setInterval(updateClock, 35));
+      later(() => finishRound(false, "Мышка не успела."), limit * 1000);
+    };
+    if (!touchRoute) {
+      startRoute();
+    }
 
     const hitPenalty = 25;
     let hits = 0;
@@ -453,17 +480,22 @@
     let pointerId = null;
     let offsetX = 0;
     let offsetY = 0;
+    const placeMouse = () => {
+      place(mouse, position);
+      if (grip) {
+        place(grip, { x: position.x - gripOffset, y: position.y });
+      }
+    };
     const updateNote = (message = "") => {
       const target = nextPoint < checkpoints.length ? `Цель: точка ${nextPoint + 1}` : "Цель: норка";
       note.textContent = message || `${target} · Ошибки: ${hits}`;
     };
-    updateNote();
+    updateNote(touchRoute ? "Возьми мышку за кружок" : "");
     const pointerPosition = (event) => {
       const area = arena.getBoundingClientRect();
-      return {
-        x: ((event.clientX - area.left - arena.clientLeft) * width) / arena.clientWidth,
-        y: ((event.clientY - area.top - arena.clientTop) * height) / arena.clientHeight,
-      };
+      const x = ((event.clientX - area.left - arena.clientLeft) * fieldWidth) / arena.clientWidth;
+      const y = ((event.clientY - area.top - arena.clientTop) * fieldHeight) / arena.clientHeight;
+      return touchRoute ? { x: fieldHeight - y, y: x } : { x, y };
     };
     const stopDrag = () => {
       const activePointer = pointerId;
@@ -481,11 +513,11 @@
     const collide = (message) => {
       hits++;
       position = checkpoints[nextPoint - 1] || start;
-      place(mouse, position);
+      placeMouse();
       updateNote(`${message} Захвати мышку снова.`);
       stopDrag();
     };
-    mouse.addEventListener("pointerdown", (event) => {
+    const startDrag = (event) => {
       if (pointerId !== null || event.button !== 0 || state.locked) {
         return;
       }
@@ -495,9 +527,14 @@
       offsetY = pointer.y - position.y;
       pointerId = event.pointerId;
       arena.setPointerCapture(pointerId);
+      if (startedAt === null) {
+        startRoute();
+      }
       mouse.classList.add("dragging");
       updateNote();
-    });
+    };
+    mouse.addEventListener("pointerdown", startDrag);
+    grip?.addEventListener("pointerdown", startDrag);
     arena.addEventListener("pointermove", (event) => {
       if (event.pointerId !== pointerId || state.locked) {
         return;
@@ -522,6 +559,13 @@
           return;
         }
         if (position.x < gateX && x >= gateX && !gateIsOpen(elapsed)) {
+          if (touchRoute) {
+            offsetX = pointer.x - position.x;
+            offsetY = pointer.y - position.y;
+            placeMouse();
+            updateNote("Подожди, пока ворота откроются");
+            return;
+          }
           collide("Ворота закрыты.");
           return;
         }
@@ -538,7 +582,10 @@
           return;
         }
       }
-      place(mouse, position);
+      placeMouse();
+      if (touchRoute) {
+        updateNote();
+      }
     }, { signal: dragEvents.signal });
     for (const eventName of ["pointerup", "pointercancel", "lostpointercapture"]) {
       arena.addEventListener(eventName, (event) => {
@@ -547,7 +594,6 @@
         }
       }, { signal: dragEvents.signal });
     }
-    later(() => finishRound(false, "Мышка не успела."), limit * 1000);
   };
   const showModal = (eyebrow, title, description, button, action) => {
     text("transition-eyebrow", eyebrow);
@@ -660,7 +706,7 @@
     document.querySelector(".game-layout").inert = false;
     startClock();
     startRound();
-    (arena.querySelector("button") || $("finish-level")).focus();
+    (arena.querySelector("button") || $("finish-level")).focus({ preventScroll: state.level === 2 });
   };
   startClock();
   const instructions = [
@@ -674,7 +720,9 @@
     ],
     [
       "Мышь и норка",
-      "Веди мышку по дорожке через точки 1 и 2. У закрытых ворот подожди открытия. Если заденешь ворота или сойдёшь с дорожки, мышка вернётся к последней точке. Захвати её снова. Каждая ошибка вычитает 25 очков из награды за финиш. Лимит маршрута сокращается с каждой попыткой.",
+      narrowTouchScreen.matches
+        ? "Возьми мышку за кружок и веди вверх через точки 1 и 2. Отсчёт начнётся, когда коснёшься кружка. Перед закрытыми воротами мышка остановится. Подожди открытия и продолжай движение. Если сойдёшь с дорожки, мышка вернётся к последней точке, а награда за финиш уменьшится на 25 очков."
+        : "Веди мышку по дорожке через точки 1 и 2. У закрытых ворот подожди открытия. Если заденешь ворота или сойдёшь с дорожки, мышка вернётся к последней точке. Захвати её снова. Каждая ошибка вычитает 25 очков из награды за финиш. Лимит маршрута сокращается с каждой попыткой.",
     ],
   ];
   const showInstructions = () => {
@@ -696,7 +744,7 @@
         document.querySelector(".game-layout").inert = false;
         state.started = true;
         startRound();
-        $("finish-level").focus();
+        $("finish-level").focus({ preventScroll: state.level === 2 });
       },
     );
   };

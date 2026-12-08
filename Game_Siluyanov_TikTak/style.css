@@ -576,6 +576,22 @@ footer {
   cursor: grabbing;
 }
 
+.route-grip {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 2px solid var(--green-dark);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--green-dark);
+  font-size: 23px;
+  transform: translate(-50%, -50%);
+  user-select: none;
+}
+
 .hole {
   border: 2px dashed var(--green);
   background: #dfe9db;
@@ -617,6 +633,10 @@ footer {
 .route-gate.open {
   border: 2px dashed #51765b;
   background: transparent;
+}
+
+.route-gate.horizontal {
+  height: 12px;
 }
 
 .route-hint {
