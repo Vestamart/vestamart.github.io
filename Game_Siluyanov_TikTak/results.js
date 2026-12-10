@@ -15,15 +15,13 @@
   const group = (difficulty) => Object.hasOwn(difficultyLabels, difficulty) ? difficulty : "legacy";
   const lastGroup = last && group(last.difficulty);
   if (last) {
-    $("result-title").innerHTML = last.completed
-      ? "Время тебе<br><em>подвластно.</em>"
-      : "Каждая секунда<br><em>на счету.</em>";
     const difficultyText = lastGroup === "legacy" ? "" : ` Сложность — «${difficultyLabels[lastGroup]}».`;
     const games = ["Точный момент", "Световой код", "Мышь и норка"];
     const stage = last.game ? `Игра «${games[last.game - 1]}».` : `Достигнут уровень ${last.level}.`;
     $("result-message").textContent =
-      `${last.name}, ${last.reason.toLowerCase()}. ${stage}${difficultyText} Твой счёт: ${last.score} очков.`;
+      `${last.name}, ${last.reason.toLowerCase()}. ${stage}${difficultyText}`;
     $("result-score").textContent = last.score;
+    $("result-summary").hidden = false;
   }
   const list = $("ranking-list");
   const filter = $("ranking-difficulty");
@@ -41,7 +39,7 @@
     who.className = "who";
     const rank = document.createElement("span");
     rank.className = "rank-number";
-    rank.textContent = String(index + 1).padStart(2, "0");
+    rank.textContent = String(index + 1);
     const identity = document.createElement("span");
     const name = document.createElement("span");
     name.textContent = String(item.name || "Игрок");
