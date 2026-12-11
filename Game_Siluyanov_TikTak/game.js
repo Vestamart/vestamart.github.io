@@ -71,6 +71,9 @@
   const rand = (a, b) => {
     return Math.random() * (b - a) + a;
   };
+  const smoothstep = (t) => {
+    return t * t * (3 - 2 * t);
+  };
   const pick = (arr) => {
     return arr[Math.floor(Math.random() * arr.length)];
   };
@@ -374,7 +377,7 @@
       const right = nodes[endIndex];
       const left = nodes[endIndex - 1];
       const t = Math.max(0, Math.min(1, (x - left.x) / (right.x - left.x)));
-      return left.y + (right.y - left.y) * t * t * (3 - 2 * t);
+      return left.y + (right.y - left.y) * smoothstep(t);
     };
 
     const track = document.createElement("canvas");
