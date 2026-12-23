@@ -83,8 +83,8 @@
   const showRanking = () => {
     first = 0;
     entries = results.filter((item) => group(item.difficulty) === filter.value).slice(0, 20);
-    document.querySelectorAll('a[href^="index.html"]').forEach((link) => {
-      link.href = `index.html?difficulty=${readDifficulty(filter.value)}`;
+    document.querySelectorAll('a[href^="../index.html"]').forEach((link) => {
+      link.href = `../index.html?difficulty=${readDifficulty(filter.value)}`;
     });
     if (entries.length) {
       list.replaceChildren(renderRow(entries[0], 0));

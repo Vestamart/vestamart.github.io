@@ -3,15 +3,17 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content" />
+    <meta name="description" content="Три игры на чувство времени. Удерживайте кнопку, повторяйте световой код и проведите мышку к норке. Тренируйтесь или играйте на рейтинг." />
     <title>Тик-так — игра на чувство времени</title>
-    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" type="image/svg+xml" href="images/clock.svg" />
+    <link rel="stylesheet" href="css/style.css" />
   </head>
   <body>
     <header class="topbar">
       <a class="brand" href="index.html">Тик-так</a>
       <nav class="game-nav" aria-label="Навигация по игре">
         <a href="index.html" aria-current="page">Начало</a
-        ><a href="results.html">Рейтинг</a>
+        ><a href="pages/results.html">Рейтинг</a>
       </nav>
     </header>
     <main class="landing-grid">
@@ -19,7 +21,7 @@
       <p class="lead">
         Пройди три игры на рейтинг или выбери одну для тренировки.
       </p>
-      <form id="start-form" class="start-form" action="game.html">
+      <form id="start-form" class="start-form" action="pages/game.html">
         <fieldset class="game-picker">
           <legend>Как будем играть?</legend>
           <label
@@ -79,7 +81,7 @@
         </p>
       </form>
     </main>
-    <script src="difficulty.js"></script>
-    <script src="start.js"></script>
+    <script src="js/difficulty.js"></script>
+    <script src="js/start.js"></script>
   </body>
 </html>

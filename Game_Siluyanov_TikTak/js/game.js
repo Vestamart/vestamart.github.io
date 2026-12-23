@@ -34,12 +34,12 @@
     },
   }[difficulty];
   const toleranceLabel = rules.tolerance.toLocaleString("ru-RU");
-  const homeUrl = `index.html?difficulty=${difficulty}`;
+  const homeUrl = `../index.html?difficulty=${difficulty}`;
   const ratingUrl = `results.html?difficulty=${difficulty}`;
   const player =
     sessionStorage.getItem("tiktak-player") || new URLSearchParams(location.search).get("player");
   if (!player || player.trim().length < 2) {
-    location.replace("index.html");
+    location.replace("../index.html");
     return;
   }
   sessionStorage.setItem("tiktak-player", player.trim().slice(0, 24));
@@ -757,7 +757,7 @@
   };
   text("mode-label", practice ? "ТРЕНИРОВКА" : "НА РЕЙТИНГ");
   text("finish-level", practice ? "Завершить тренировку →" : "Завершить этап →");
-  document.querySelectorAll('a[href="index.html"]').forEach((link) => {
+  document.querySelectorAll('a[href="../index.html"]').forEach((link) => {
     link.href = homeUrl;
   });
   if (practice) {
