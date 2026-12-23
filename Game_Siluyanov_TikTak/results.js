@@ -43,6 +43,7 @@
     const identity = document.createElement("span");
     const name = document.createElement("span");
     name.textContent = String(item.name || "Игрок");
+    name.title = name.textContent;
     const date = document.createElement("span");
     date.className = "date";
     const d = new Date(item.date);
@@ -56,14 +57,40 @@
     row.append(who, level, score);
     return row;
   };
+  let entries = [];
+  let first = 0;
+  let pageSize = 1;
+  const renderPage = () => {
+    const end = Math.min(first + pageSize, entries.length);
+    list.replaceChildren(...entries.slice(first, end).map((item, i) => renderRow(item, first + i)));
+    $("range").textContent = `${first + 1}–${end} из ${entries.length}`;
+    $("prev").disabled = first === 0;
+    $("next").disabled = end === entries.length;
+  };
+
+  const fitPages = () => {
+    if (!entries.length) return;
+    // Measure the full list area before reserving room for navigation.
+    $("pages").hidden = true;
+    const rowHeight = list.firstElementChild.getBoundingClientRect().height;
+    $("pages").hidden = entries.length * rowHeight <= list.clientHeight;
+    pageSize = Math.max(1, Math.floor(list.clientHeight / rowHeight));
+    first = Math.floor(first / pageSize) * pageSize;
+    renderPage();
+  };
+  $("prev").onclick = () => { first -= pageSize; renderPage(); };
+  $("next").onclick = () => { first += pageSize; renderPage(); };
   const showRanking = () => {
-    const entries = results.filter((item) => group(item.difficulty) === filter.value).slice(0, 20);
+    first = 0;
+    entries = results.filter((item) => group(item.difficulty) === filter.value).slice(0, 20);
     document.querySelectorAll('a[href^="index.html"]').forEach((link) => {
       link.href = `index.html?difficulty=${readDifficulty(filter.value)}`;
     });
     if (entries.length) {
-      list.replaceChildren(...entries.map(renderRow));
+      list.replaceChildren(renderRow(entries[0], 0));
+      fitPages();
     } else {
+      $("pages").hidden = true;
       const empty = document.createElement("p");
       empty.className = "empty";
       empty.textContent = "Здесь пока нет результатов.";
@@ -72,4 +99,5 @@
   };
   filter.addEventListener("change", showRanking);
   showRanking();
+  new ResizeObserver(fitPages).observe(document.querySelector(".ranking"));
 })();

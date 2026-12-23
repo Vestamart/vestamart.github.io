@@ -16,6 +16,10 @@
 
 body {
   margin: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
   background: var(--paper);
   color: var(--ink);
   font: 16px/1.5 system-ui, sans-serif;
@@ -235,7 +239,10 @@ h2 {
 }
 
 .game-layout {
-  padding-block: 20px 36px;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding-block: clamp(6px, 2vh, 20px);
+  max-height: 820px;
 }
 
 .sidebar {
@@ -289,6 +296,8 @@ h2 {
 }
 
 .play-panel {
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
   padding-top: 14px;
 }
 
@@ -311,7 +320,8 @@ h2 {
 
 .arena {
   position: relative;
-  height: 390px;
+  min-height: 0;
+  container-type: size;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -328,7 +338,8 @@ h2 {
 
 .easy-clock {
   position: absolute;
-  top: 13%;
+  top: 7%;
+  font-size: min(25cqh, 96px);
   left: 50%;
   transform: translateX(-50%);
 }
@@ -344,23 +355,34 @@ h2 {
 
 .game-target {
   z-index: 2;
-  width: 120px;
-  height: 120px;
+  left: 50%;
+  top: 62%;
+  transform: translate(-50%, -50%);
+  --size: clamp(58px, 34cqh, 120px);
+  width: var(--size);
+  height: var(--size);
   border: 0;
   border-radius: 50%;
   background: var(--green-dark);
   color: #fff;
-  font-size: 18px;
   font-weight: 700;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  font-size: clamp(13px, 6cqh, 18px);
+  padding: 0;
 }
 
-.moving-target:hover {
+.game-target.holding {
+  box-shadow: 0 0 0 5px #93bd99;
+}
+
+.game-target:hover, .game-target.holding {
   background: var(--green);
 }
 
 .light-code {
   display: grid;
-  grid-template-rows: 18px minmax(96px, 1fr) auto auto;
+  grid-template-rows: 18px minmax(0, 1fr) auto auto;
   gap: 14px;
   height: 100%;
   padding: 18px 12px;
@@ -650,7 +672,7 @@ h2 {
 }
 
 .result-score strong {
-  font-size: 36px;
+  font-size: 32px;
 }
 
 .result-score small {
@@ -658,8 +680,10 @@ h2 {
 }
 
 .ranking {
-  margin-top: 24px;
-  padding-top: 20px;
+  display: grid;
+  grid-template-rows: auto auto auto auto minmax(0, 1fr) auto auto;
+  min-height: 0;
+  padding-top: 12px;
   border-top: 1px solid var(--line);
 }
 
@@ -705,13 +729,8 @@ h2 {
 }
 
 .storage-note {
-  margin-top: 12px;
-}
-
-@media (max-width: 700px) {
-  .arena {
-    height: 350px;
-  }
+  margin-top: 6px;
+  grid-row: 7;
 }
 
 @media (max-width: 480px) {
@@ -729,14 +748,6 @@ h2 {
     font-size: 13px;
   }
 
-  .easy-clock {
-    font-size: 75px;
-  }
-
-  .game-target {
-    width: 105px;
-    height: 105px;
-  }
 
   .light-code-status {
     padding-right: 36px;
@@ -748,3 +759,209 @@ h2 {
     font-size: 14px;
   }
 }
+
+/* Training adds a second group. Keep the two choices side by side on laptops. */
+.game-picker { min-inline-size: 0; }
+.input-row input { flex-basis: 110px; }
+@media (min-width: 480px) {
+  .landing-grid:has(#game-picker:not([hidden])) { max-width: 820px; }
+  .start-form:has(#game-picker:not([hidden])) {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    column-gap: clamp(14px, 3vw, 32px);
+  }
+  .start-form:has(#game-picker:not([hidden])) label[for="player"] { grid-area: 2 / 2; }
+  .form-hint { grid-column: 1 / -1; }
+  .input-row { align-items: flex-start; }
+  .landing-grid { align-self: safe center; }
+}
+
+@media (max-height: 820px), (max-width: 600px) {
+  .topbar { min-height: 46px; }
+  .landing-grid { padding-block: 14px; }
+  h1 { font-size: clamp(21px, 3.2vw, 26px); }
+  .lead { margin-top: 4px; }
+  .start-form { margin-top: 12px; }
+  .game-picker, .difficulty-select { margin-bottom: 10px; }
+  .game-picker label { padding-block: 4px; }
+  .game-picker legend, .start-form > label { margin-bottom: 3px; }
+  .form-hint { margin-top: 6px; }
+  .sidebar { gap: 2px 12px; padding-bottom: 4px; }
+  .play-panel { padding-top: 6px; }
+  .panel-top { margin-bottom: 2px; }
+  .challenge-description { margin: 4px 0 8px; font-size: 14px; }
+  .panel-bottom { margin-top: 6px; }
+  .feedback { font-size: 14px; margin-top: 3px; }
+  .modal-card { padding: 16px; }
+}
+@media (max-width: 539px) {
+  .landing-grid { font-size: 15px; line-height: 1.35; }
+  .game-picker small, .form-hint { font-size: 13px; }
+  .level-list { flex-wrap: nowrap; justify-content: space-between; gap: 6px; line-height: 1.2; }
+  .level-list > * { flex: 1; }
+  .panel-top, .stat, .eyebrow { font-size: 12px; }
+  .progress span { width: 15px; }
+  .panel-bottom { column-gap: 4px; }
+  .sidebar { column-gap: 8px; }
+}
+@media (max-height: 700px) {
+  .landing-grid .lead { display: none; }
+  .landing-grid { padding-block: 8px; }
+  .modal-card { padding: 12px; font-size: 15px; line-height: 1.35; }
+}
+@media (max-height: 655px) and (max-width: 539px), (max-height: 490px) {
+  .game-picker small { display: none; }
+  .game-picker label { align-items: center; min-height: 34px; padding: 2px 0; }
+  .game-picker input { margin-top: 0; }
+}
+
+/* Size the controls relative to the space left for the arena. */
+/* Leave room for the handle when a vertical route rotates into landscape. */
+@container (aspect-ratio > 1/1) {
+  .route-grip { margin-left: -44px; }
+}
+
+@container (height < 310px) {
+  .light-code { gap: 5px; padding: 6px; }
+  .light-code-timer { top: 4px; }
+  .code-lamp { width: min(30cqh, 76px); height: min(30cqh, 76px); font-size: min(16cqh, 38px); }
+  .light-code-progress span { height: 26px; }
+  .route-hint { top: 5px; left: 6px; }
+  .route-timer { font-size: 24px; top: 5px; right: 6px; }
+  .route-gate-status { bottom: 3px; left: 6px; }
+}
+@container (width < 380px) {
+  .light-code-controls button { font-size: 14px; padding-inline: 7px; }
+  .route-hint { left: 6px; top: 6px; right: 62px; }
+  .route-timer { font-size: 26px; right: 6px; }
+  .route-gate-status { bottom: 5px; left: 6px; }
+}
+
+/* The ranking uses the space between the column headings and navigation. */
+.results-layout {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 14px;
+  padding-block: clamp(8px, 2vh, 24px);
+}
+#result-message { overflow-wrap: anywhere; }
+.ranking-list { min-height: 0; }
+.ranking-row { height: 56px; padding-block: 0; }
+.who > span:last-child > span:first-child {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pages {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  margin-top: 4px;
+}
+.pages button:disabled { opacity: .5; cursor: default; }
+@media (min-width: 600px), (min-width: 480px) and (max-height: 540px) {
+  .results-layout {
+    max-width: 880px;
+    grid-template-columns: 2fr 3fr;
+    grid-template-rows: minmax(0, 1fr);
+    gap: min(4vw, 36px);
+  }
+  .ranking { padding-top: 0; border-top: 0; }
+}
+@media (max-height: 760px), (max-width: 599px) {
+  .result-score { margin-block: 4px; }
+  .result-score strong { font-size: 24px; }
+  .ranking-row { height: 44px; font-size: 14px; }
+  .ranking h2 { font-size: 18px; margin-bottom: 4px; }
+  .ranking-filter { margin-bottom: 2px; }
+  .ranking .difficulty-select { margin-bottom: 0; }
+  .table-head { padding-block: 3px; }
+  .storage-note { font-size: 12px; }
+  .results-layout { font-size: 14px; gap: 8px; }
+}
+@media (max-width: 479px), (max-width: 599px) and (min-height: 541px) {
+  #latest-result { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px; }
+  #result-message { grid-column: 1 / -1; margin: 0; }
+  .primary-link { grid-column: 2; grid-row: 1; }
+  .result-score { grid-row: 3; }
+  .ranking { padding-top: 6px; }
+}
+
+@media (max-height: 510px) {
+  .topbar { min-height: 34px; }
+  .modal { padding: 6px; }
+  .modal-card { max-height: calc(100dvh - 12px); width: min(100%, 700px); font-size: 14px; }
+  .modal-card h2 { font-size: 18px; margin: 2px 0 4px; }
+  .modal-actions { margin-top: 8px; }
+  .game-layout { padding-block: 4px; }
+  .start-form { margin-top: 5px; font-size: 14px; }
+  .game-picker { margin-bottom: 4px; }
+  .form-hint { display: none; }
+  .pages button { padding-inline: 8px; }
+  .landing-grid h1 { font-size: 20px; }
+  .storage-note { display: none; }
+  .ranking-filter { position: absolute; clip-path: inset(50%); }
+  .ranking { grid-template-rows: auto auto auto minmax(0, 1fr) auto; }
+}
+@media (min-width: 480px) and (max-height: 510px) {
+  .sidebar { flex-wrap: nowrap; }
+  .sidebar .eyebrow { display: none; }
+  .level-list { flex: 1; justify-content: flex-end; gap: 6px; font-size: 12px; line-height: 1.15; }
+  .play-panel {
+    grid-template-columns: 40% minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto auto;
+    column-gap: 12px;
+  }
+  .arena { grid-column: 2; grid-row: 1 / -1; }
+  .play-panel h1 { font-size: 18px; }
+  .panel-top { font-size: 11px; gap: 2px; }
+  .panel-bottom { gap: 4px; }
+  .panel-bottom button { font-size: 13px; padding: 6px; }
+  .micro-label { display: none; }
+  .progress { margin: 0; }
+  .progress span { width: 12px; }
+  .challenge-description, .feedback { font-size: 13px; line-height: 1.3; }
+}
+@media (max-width: 479px) and (max-height: 550px) {
+  .game-layout { padding-block: 4px; }
+  .play-panel h1 { font-size: 18px; }
+  .challenge-description { font-size: 13px; line-height: 1.3; }
+  .topbar { min-height: 34px; }
+  .panel-top { margin-bottom: 0; }
+  .modal-card { font-size: 14px; }
+}
+@media (max-width: 539px) and (max-height: 510px) {
+  .topbar, .game-layout, .landing-grid, .results-layout { width: calc(100% - 16px); }
+  .start-form .input-row { gap: 4px; }
+  .start-form .input-row button { padding-inline: 6px; }
+  .start-form .input-row input { flex-basis: 80px; }
+  .sidebar .stat { gap: 3px; }
+  .sidebar { column-gap: 5px; }
+  .sidebar .stat strong { font-size: 15px; }
+  .panel-bottom button { font-size: 12px; }
+  .pages button { font-size: 13px; }
+  .challenge-description, .feedback { font-size: 12px; }
+}
+@media (max-height: 319px) {
+  .landing-grid { padding-block: 2px; }
+  .start-form { margin-top: 2px; }
+  .start-form .game-picker label { min-height: 30px; }
+  .start-form:has(#game-picker[hidden]) fieldset:first-of-type {
+    display: flex;
+    gap: 18px;
+  }
+}
+@media (max-height: 250px) and (pointer: coarse) {
+  .landing-grid:has(#player:focus) .game-picker { display: none; }
+}
+
+.effects {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.modal-card { position: relative; }

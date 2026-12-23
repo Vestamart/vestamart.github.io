@@ -7,7 +7,6 @@
   const rules = {
     easy: {
       tolerance: 1,
-      movement: 1400,
       codeLength: 2,
       codeTime: 8,
       routeTime: 11.5,
@@ -17,7 +16,6 @@
     },
     medium: {
       tolerance: 0.75,
-      movement: 1100,
       codeLength: 3,
       codeTime: 6,
       routeTime: 9,
@@ -27,7 +25,6 @@
     },
     hard: {
       tolerance: 0.5,
-      movement: 750,
       codeLength: 4,
       codeTime: 5,
       routeTime: 8,
@@ -99,7 +96,7 @@
     text("global-time", format(state.seconds));
     text("score", state.score);
     text("level-tag", `ИГРА ${state.level + 1} / 3 · ${difficultyLabel}`);
-    text("round-tag", `ВОПРОС ${Math.min(state.round + 1, 4)} / 4`);
+    text("round-tag", `ВОПРОС ${Math.min(state.round + (state.locked ? 0 : 1), 4)} / 4`);
     for (let i = 1; i <= 3; i++) {
       $("level-indicator-" + i).classList.toggle("active", i === state.level + 1);
       const indicator = $("level-indicator-" + i);
@@ -142,6 +139,7 @@
       state.score = Math.max(0, state.score - 35);
       feedback(`Промах. −35 очков. ${detail}`, false);
     }
+    arena.dispatchEvent(new CustomEvent("round-result", { detail: { correct } }));
     state.outcomes.push(correct);
     state.round++;
     update();
@@ -174,10 +172,10 @@
     }
   };
   const levelOne = (seconds) => {
-    text("challenge-title", `Останови время на ${seconds.toFixed(1)} сек.`);
+    text("challenge-title", `Удерживай кнопку ${seconds.toFixed(1)} сек.`);
     text(
       "challenge-description",
-      `Кнопка прыгает по полю. Нажми «СТОП» в нужную секунду. Допуск ±${toleranceLabel} сек.`,
+      `Зажми кнопку и отпусти через заданное время. Допуск ±${toleranceLabel} сек.`,
     );
     const display = document.createElement("div");
     display.className = "countdown easy-clock";
@@ -185,38 +183,53 @@
     arena.append(display);
     const target = document.createElement("button");
     target.type = "button";
-    target.className = "game-target moving-target";
-    target.textContent = "СТОП";
-    target.setAttribute("aria-label", "Остановить секундомер");
+    target.className = "game-target";
+    target.textContent = "Зажми";
+    target.setAttribute("aria-label", "Удерживай кнопку до указанного времени");
     arena.append(target);
-    const moveTarget = () => {
-      const box = arena.getBoundingClientRect();
-      target.style.left = `${rand(12, Math.max(13, box.width - 132))}px`;
-      target.style.top = `${rand(Math.min(165, box.height - 125), Math.max(166, box.height - 125))}px`;
+    let active = null;
+    let start;
+    const begin = (id) => {
+      active = id;
+      start = performance.now();
+      target.classList.add("holding");
+      target.textContent = "Держи";
+      state.timers.push(setInterval(() => {
+        display.textContent = ((performance.now() - start) / 1000).toFixed(1);
+      }, 50));
+      later(() => finishRound(false, "Время вышло."), (seconds + 1.8) * 1000);
     };
-    moveTarget();
-    const movement = setInterval(moveTarget, rules.movement);
-    state.timers.push(movement);
-    const start = performance.now();
-    const clock = setInterval(() => {
-      if (!state.running || state.locked) {
-        clearInterval(clock);
-        return;
-      }
-      display.textContent = ((performance.now() - start) / 1000).toFixed(1);
-    }, 50);
-    state.timers.push(clock);
-    target.addEventListener("click", () => {
+    const release = (id) => {
+      if (id !== active) return;
+      active = null;
       const elapsed = (performance.now() - start) / 1000;
       // Compare whole milliseconds so both edges of the tolerance are inclusive.
       const diff = Math.abs(Math.round(elapsed * 1000) - Math.round(seconds * 1000)) / 1000;
       finishRound(
         diff <= rules.tolerance,
-        `Отклонение: ${diff.toFixed(3)} сек.`,
+        `Удержание ${elapsed.toFixed(3)} с. Отклонение ${diff.toFixed(3)} с.`,
         performancePoints(diff, rules.tolerance, rules.points[0]),
       );
+    };
+    target.addEventListener("pointerdown", (event) => {
+      if (active !== null || event.button !== 0 || !event.isPrimary) return;
+      target.setPointerCapture(event.pointerId);
+      begin(event.pointerId);
     });
-    later(() => finishRound(false, "Время вышло."), (seconds + 1.8) * 1000);
+    target.addEventListener("pointerup", (event) => release(event.pointerId));
+    target.addEventListener("lostpointercapture", (event) => {
+      if (active === event.pointerId) finishRound(false, "Удержание прервано.");
+    });
+    target.addEventListener("contextmenu", (event) => event.preventDefault());
+    target.addEventListener("keydown", (event) => {
+      if (event.code !== "Space" && event.code !== "Enter") return;
+      event.preventDefault();
+      if (!event.repeat && active === null) begin(event.code);
+    });
+    target.addEventListener("keyup", (event) => release(event.code));
+    target.addEventListener("blur", () => {
+      if (typeof active === "string") finishRound(false, "Удержание прервано.");
+    });
   };
   const levelTwo = () => {
     const length = rules.codeLength + state.round;
@@ -415,7 +428,11 @@
 
     const place = (element, { x, y }) => {
       element.style.left = `${touchRoute ? (100 * y) / height : (100 * x) / width}%`;
-      element.style.top = `${touchRoute ? 100 - (100 * x) / width : (100 * y) / height}%`;
+      const top = touchRoute ? 100 - (100 * x) / width : (100 * y) / height;
+      // Preserve the grip's pixel offset when the viewport changes mid-round.
+      element.style.top = element.classList.contains("route-grip")
+        ? `min(calc(${top}% + 38px), 100% - 24px)`
+        : `${top}%`;
     };
     const routeElement = (className, label, position) => {
       const element = document.createElement("div");
@@ -428,9 +445,8 @@
     const mouse = routeElement("mouse", "🐭", start);
     mouse.setAttribute("role", "img");
     mouse.setAttribute("aria-label", "Мышка");
-    const gripOffset = 38;
     const grip = touchRoute
-      ? routeElement("route-grip", "⠿", { x: start.x - gripOffset, y: start.y })
+      ? routeElement("route-grip", "⠿", start)
       : null;
     grip?.setAttribute("aria-label", "Возьми мышку за кружок");
     const hole = routeElement("hole", "🕳️", end);
@@ -451,9 +467,6 @@
     const timer = document.createElement("div");
     timer.className = "countdown route-timer";
     arena.append(note, gateStatus, timer);
-    if (touchRoute) {
-      arena.scrollIntoView({ block: "center", behavior: "instant" });
-    }
 
     let startedAt = null;
     const gatePeriod = 1800;
@@ -486,7 +499,7 @@
     const placeMouse = () => {
       place(mouse, position);
       if (grip) {
-        place(grip, { x: position.x - gripOffset, y: position.y });
+        place(grip, position);
       }
     };
     const updateNote = (message = "") => {
@@ -666,6 +679,7 @@
       canRetry ? "Попробовать ещё раз" : "Смотреть рейтинг →",
       canRetry ? restartRun : () => (location.href = ratingUrl),
     );
+    if (entry.completed) $("transition").dispatchEvent(new Event("victory"));
     text("transition-alternative", practice ? "Выбрать другую игру →" : "Смотреть рейтинг →");
     $("transition-alternative").href = practice ? `${homeUrl}&mode=practice` : ratingUrl;
     $("transition-alternative").hidden = !canRetry;
@@ -712,35 +726,25 @@
     (arena.querySelector("button") || $("finish-level")).focus({ preventScroll: state.level === 2 });
   };
   startClock();
-  const instructions = [
-    [
-      "Точный момент",
-      `На экране появится целевое время и секундомер. Нажми прыгающую кнопку «СТОП» как можно ближе к цели. Допустимое отклонение — ±${toleranceLabel} сек.`,
-    ],
-    [
-      "Световой код",
-      `Запомни серию вспышек одной лампы. Когда появится надпись «Вводи код», нажимай ← для короткой вспышки и → для длинной. На телефоне используй кнопки на экране. На ввод кода даётся ${rules.codeTime} сек. С каждой попыткой вспышек больше.`,
-    ],
-    [
-      "Мышь и норка",
-      narrowTouchScreen.matches
-        ? "Возьми мышку за кружок и веди вверх через точки 1 и 2. Отсчёт начнётся, когда коснёшься кружка. Перед закрытыми воротами мышка остановится. Подожди открытия и продолжай движение. Если сойдёшь с дорожки, мышка вернётся к последней точке, а награда за финиш уменьшится на 25 очков."
-        : "Веди мышку по дорожке через точки 1 и 2. У закрытых ворот подожди открытия. Если заденешь ворота или сойдёшь с дорожки, мышка вернётся к последней точке. Захвати её снова. Каждая ошибка вычитает 25 очков из награды за финиш. Лимит маршрута сокращается с каждой попыткой.",
-    ],
-  ];
   const showInstructions = () => {
+    const touch = narrowTouchScreen.matches;
+    const [title, rulesText] = [
+      ["Точный момент", `Зажми кнопку в центре поля. Секундомер запустится. Отпусти кнопку через заданное время. Допуск ±${toleranceLabel} с.`],
+      ["Световой код", `Запомни вспышки. После показа повтори код за ${rules.codeTime} с клавишами или кнопками. Короткая — ←, длинная — →. Чем быстрее верный ответ, тем лучше.`],
+      ["Мышь и норка", touch
+        ? "Веди мышку за кружок через точки 1 и 2 к норке. Время идёт с первого захвата. Перед воротами дождись открытия. Сход с пути возвращает к точке и стоит 25 очков."
+        : "Веди мышку через точки 1 и 2 к норке. Время идёт с появления поля. За сход с пути или удар о ворота — возврат к точке и −25 очков. Захвати мышку снова."],
+    ][state.level];
     update();
-    text("challenge-title", instructions[state.level][0]);
+    text("challenge-title", title);
     text("challenge-description", "Прочитай правила и нажми «Начать игру», когда будешь готов.");
     showModal(
       `${practice ? "ТРЕНИРОВКА" : "НА РЕЙТИНГ"} · ${difficultyLabel}`,
-      instructions[state.level][0],
-      instructions[state.level][1] +
-        (practice
-          ? " Четыре попытки и 150 секунд на эту игру. Результат не попадёт в рейтинг."
-          : " Пройди игры 1 → 2 → 3. На всё прохождение — 150 секунд, по 4 попытки в каждой игре. Для перехода нужны 2 успеха.") +
-        ` Очки плавно уменьшаются от ${rules.points[state.level]} до 0: ${state.level === 0 ? "чем меньше модуль отклонения от цели, тем больше очков" : state.level === 1 ? "чем быстрее правильно введён весь код, тем больше очков" : "чем быстрее пройден маршрут с момента появления поля, тем больше очков"}.` +
-        " Промах: −35 (счёт не ниже нуля). Сейчас таймер стоит.",
+      title,
+      rulesText + (practice
+        ? " 4 попытки за 150 с без рейтинга. Для победы нужны 2 успеха."
+        : " На 3 игры — 150 с. Для перехода нужны 2 успеха из 4.") +
+        ` За попытку до ${rules.points[state.level]} очков, промах −35. Таймер на паузе.`,
       "Начать игру →",
       () => {
         $("transition").classList.add("hidden");
