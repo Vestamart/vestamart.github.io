@@ -4,7 +4,6 @@
   const modal = document.getElementById("transition");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const turn = 2 * Math.PI;
-  const colors = ["#227657", "#d48319", "#147d91", "#bb5570"];
   // One short-lived canvas per result, independent of the game clock.
   function animate(host, duration, paint) {
     if (reduced.matches) return;
@@ -48,18 +47,18 @@
   }
 
   // The sparks decelerate horizontally and fall under gravity.
-  function burst(ctx, x, y, size, age, palette, inset = 0) {
+  function burst(ctx, x, y, size, age, palette) {
     if (age < 0 || age >= 1) return;
     ctx.save();
     ctx.translate(x, y);
     ctx.globalAlpha *= 1 - age * age;
     for (let i = 0; i < 48; i++) {
       const angle = turn * i / 48;
-      const speed = (size - inset) * (0.65 + 0.25 * Math.sin(i * 17));
+      const speed = size * (0.65 + 0.25 * Math.sin(i * 17));
       const dx = Math.cos(angle), dy = Math.sin(angle);
-      const distance = inset + speed * (1 - (1 - age) ** 3);
-      const tail = inset + speed * (1 - (1 - Math.max(0, age - 0.09)) ** 3);
-      const drop = (size - inset) * 0.48 * age ** 2;
+      const distance = speed * (1 - (1 - age) ** 3);
+      const tail = speed * (1 - (1 - Math.max(0, age - 0.09)) ** 3);
+      const drop = size * 0.48 * age ** 2;
       line(ctx, dx * tail, dy * tail + drop * 0.8, dx * distance,
         dy * distance + drop, 2 + i % 3, palette[i % palette.length]);
     }
@@ -67,26 +66,31 @@
   }
 
   function clock(ctx, w, h, t) {
-    const radius = Math.min(w, h, 360) * 0.21;
+    const radius = Math.min(w, h, 360) * 0.32;
+    const ink = "#183c2b";
     ctx.translate(w / 2, h / 2);
-    ctx.globalAlpha = Math.min(1, (1200 - t) / 220);
-    const phase = Math.min(1, t / 550);
+    ctx.scale(radius, radius);
+    ctx.globalAlpha = Math.min(1, (1200 - t) / 160);
+    ctx.beginPath();
+    ctx.arc(0, 0, 1, 0, turn);
+    ctx.lineWidth = 0.034;
+    ctx.strokeStyle = ink;
+    ctx.stroke();
+
+    // Hold 3:00 briefly, then sweep both hands clockwise into the check.
+    const phase = Math.max(0, Math.min(1, (t - 180) / 620));
     const progress = phase * phase * (3 - 2 * phase);
-    ctx.save();
-    ctx.globalAlpha *= Math.min(1, Math.max(0, (610 - t) / 140));
-    for (let i = 0; i < 12; i++) {
-      ctx.rotate(turn / 12);
-      line(ctx, 0, radius * 0.88, 0, radius, radius * 0.055, "#63927b");
-    }
-    ctx.restore();
-    // Both hands finish as the two strokes of a check mark.
-    const pivot = progress * radius * 0.25;
-    for (const [from, length] of [[-0.5, 0.48], [-0.25, 0.87]]) {
-      const a = turn * (from + progress / 8);
-      line(ctx, 0, pivot, Math.cos(a) * radius * length,
-        pivot + Math.sin(a) * radius * length, radius * 0.13, "#215c40");
-    }
-    burst(ctx, 0, 0, radius * 2.2, (t - 530) / 670, colors, radius);
+    const pivot = 0.09 * progress;
+    const short = 200 * progress * Math.PI / 180;
+    const long = (-90 + 32 * progress) * Math.PI / 180;
+    const length = 0.51 + 0.19 * progress;
+    ctx.beginPath();
+    ctx.moveTo(length * Math.cos(short), pivot + length * Math.sin(short));
+    ctx.lineTo(0, pivot);
+    ctx.lineTo(0.88 * Math.cos(long), pivot + 0.88 * Math.sin(long));
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 0.043;
+    ctx.stroke();
   }
 
   function fireworks(ctx, w, h, t) {
